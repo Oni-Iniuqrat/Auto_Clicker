@@ -54,7 +54,7 @@ jobs:
       - name: GUI WPF real (ventana, pestañas, simulación desde la interfaz, temas)
         shell: powershell
         run: |
-          powershell -NoProfile -STA -ExecutionPolicy Bypass -File App\tests\Gui-Smoke.ps1 -OutDir "$env:RUNNER_TEMP\capturas"
+          powershell -NoProfile -STA -ExecutionPolicy Bypass -File App\tests\Gui-Smoke.ps1 -OutDir "$env:RUNNER_TEMP\capturas" -EmitBase64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v4

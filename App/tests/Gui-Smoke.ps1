@@ -10,7 +10,10 @@
     Codigo de salida: 0 = correcto.
 #>
 [CmdletBinding()]
-param([string]$OutDir = (Join-Path ([System.IO.Path]::GetTempPath()) 'acv3-gui'))
+param(
+    [string]$OutDir = (Join-Path ([System.IO.Path]::GetTempPath()) 'acv3-gui'),
+    [switch]$EmitBase64   # imprime las capturas JPEG en base64 (para revisarlas desde el registro de CI)
+)
 $ErrorActionPreference = 'Stop'
 if ([Threading.Thread]::CurrentThread.GetApartmentState() -ne 'STA') { throw 'Ejecute con powershell -STA.' }
 $AppBase = Split-Path -Parent $PSScriptRoot
@@ -47,6 +50,17 @@ function Save-AcCapture {
     $fs = [System.IO.File]::Create($path)
     try { $enc.Save($fs) } finally { $fs.Close() }
     Write-Host "  captura: $path"
+    if ($EmitBase64) {
+        $jpg = New-Object System.Windows.Media.Imaging.JpegBitmapEncoder
+        $jpg.QualityLevel = 70
+        $jpg.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($rtb))
+        $ms = New-Object System.IO.MemoryStream
+        $jpg.Save($ms)
+        $b64 = [Convert]::ToBase64String($ms.ToArray())
+        Write-Host "BEGIN-IMG $Name"
+        for ($i = 0; $i -lt $b64.Length; $i += 3000) { Write-Host $b64.Substring($i, [math]::Min(3000, $b64.Length - $i)) }
+        Write-Host "END-IMG $Name"
+    }
 }
 
 $failures = 0
@@ -71,13 +85,13 @@ try {
     Invoke-AcDoEvents 300
     Check ((Get-AcCurrentProfile).Points.Count -ge 2) 'Puntos agregados desde la GUI'
     Check ($script:ui.PointsGrid.Items.Count -ge 2) 'Lista de puntos actualizada'
-    Check ($script:ui.MapCanvas.Children.Count -ge 3) 'Mapa del escritorio virtual dibujado'
 
     $tabs = @($script:ui.MainTabs.Items)
     $names = @('1-ejecucion', '2-puntos', '3-perfiles', '4-configuracion', '5-registro')
     for ($i = 0; $i -lt $tabs.Count; $i++) {
         $script:ui.MainTabs.SelectedIndex = $i
         Invoke-AcDoEvents 400
+        if ($i -eq 1) { Check ($script:ui.MapCanvas.Children.Count -ge 3) 'Mapa del escritorio virtual dibujado (monitores y puntos)' }
         Save-AcCapture $names[$i]
     }
 
