@@ -51,24 +51,17 @@ jobs:
           powershell -NoProfile -ExecutionPolicy Bypass -File "$app\AutoClicker.ps1" -Command export-stats -OutFile "$env:RUNNER_TEMP\stats.csv"
           Get-Content "$env:RUNNER_TEMP\stats.csv"
 
-      - name: GUI WPF - carga de ventana y XAML (sin interacción)
+      - name: GUI WPF real (ventana, pestañas, simulación desde la interfaz, temas)
         shell: powershell
         run: |
-          $code = @'
-          Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
-          foreach ($m in 'Core','Validation','Mouse','Coordinates','Profiles','Statistics','Automation','Cli','Gui') { . ".\App\Modules\$m.ps1" }
-          $tmp = Join-Path $env:RUNNER_TEMP 'guiapp'; Copy-Item App $tmp -Recurse
-          $null = Initialize-AcEnvironment -Base $tmp -SkipIntegrity
-          $script:AcWindow = Import-AcXaml 'MainWindow.xaml'
-          $script:ui.PointsTab.Content = Import-AcXaml 'Coordinates.xaml'
-          $script:ui.ProfilesTab.Content = Import-AcXaml 'Profiles.xaml'
-          $script:ui.SettingsTab.Content = Import-AcXaml 'Settings.xaml'
-          Initialize-AcCombos; Set-AcTheme 'Dark'; Update-AcProfileCombo; Show-AcProfileInUi; Show-AcSettingsInUi
-          Set-AcTheme 'Light'
-          "Controles cargados: $($script:ui.Count)"
-          '@
-          powershell -NoProfile -STA -ExecutionPolicy Bypass -Command $code
+          powershell -NoProfile -STA -ExecutionPolicy Bypass -File App\tests\Gui-Smoke.ps1 -OutDir "$env:RUNNER_TEMP\capturas"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Capturas-GUI-Windows
+          path: ${{ runner.temp }}/capturas/*.png
 
       - name: Seguridad (integridad, conexiones en ejecución, aislamiento)
         shell: powershell

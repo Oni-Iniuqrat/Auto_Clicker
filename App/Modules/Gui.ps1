@@ -88,7 +88,7 @@ function Show-AcInput {
     $ok.Add_Click({ $w.DialogResult = $true })
     [void]$btns.Children.Add($ok); [void]$btns.Children.Add($cancel)
     [void]$sp.Children.Add($tb); [void]$sp.Children.Add($box); [void]$sp.Children.Add($btns)
-    $w.Content = $sp
+    $w.Content = $sp.PSObject.BaseObject
     $w.Add_ContentRendered({ $box.Focus(); $box.SelectAll() })
     if ($w.ShowDialog()) { return $box.Text }
     return $null
@@ -101,9 +101,12 @@ function Show-AcInput {
 function Set-AcTheme {
     param([ValidateSet('Dark', 'Light')][string]$Theme)
     $palette = $script:AcThemePalettes[$Theme]
+    $converter = New-Object System.Windows.Media.BrushConverter
     foreach ($k in $palette.Keys) {
-        $color = [System.Windows.Media.ColorConverter]::ConvertFromString($palette[$k])
-        $script:AcWindow.Resources[$k] = New-Object System.Windows.Media.SolidColorBrush($color)
+        $brush = $converter.ConvertFromString($palette[$k])
+        $brush.Freeze()
+        # BaseObject: el diccionario de recursos debe recibir el Brush real, no el envoltorio PSObject.
+        $script:AcWindow.Resources[$k] = $brush.PSObject.BaseObject
     }
     if ($null -ne $script:ui['MapCanvas']) { Update-AcMap }
 }
@@ -261,7 +264,7 @@ function Update-AcPointsGrid {
     $ui.PointsGrid.ItemsSource = $null
     $ui.PointsGrid.ItemsSource = $p.Points
     if ($SelectId) {
-        foreach ($pt in $p.Points) { if ($pt.Id -eq $SelectId) { $ui.PointsGrid.SelectedItem = $pt; $ui.PointsGrid.ScrollIntoView($pt); break } }
+        foreach ($pt in $p.Points) { if ($pt.Id -eq $SelectId) { $ui.PointsGrid.SelectedItem = $pt.PSObject.BaseObject; $ui.PointsGrid.ScrollIntoView($pt.PSObject.BaseObject); break } }
     }
     Update-AcPointEditor
     Update-AcMap
@@ -705,8 +708,8 @@ function Register-AcGuiEvents {
                 if ($null -ne $near) {
                     $mp = ConvertTo-AcMapPoint $layout $near.X $near.Y
                     if ([math]::Sqrt([math]::Pow($mp.X - $pos.X, 2) + [math]::Pow($mp.Y - $pos.Y, 2)) -le 15) {
-                        $script:ui.PointsGrid.SelectedItem = $near
-                        $script:ui.MainTabs.SelectedItem = $script:ui.PointsTab
+                        $script:ui.PointsGrid.SelectedItem = $near.PSObject.BaseObject
+                        $script:ui.MainTabs.SelectedItem = $script:ui.PointsTab.PSObject.BaseObject
                     }
                 }
             }
@@ -827,13 +830,15 @@ function Register-AcGuiEvents {
 # ARRANQUE
 # ----------------------------------------------------------------------------
 
-function Start-AcGui {
+function New-AcMainWindow {
+    <# Construye e inicializa la ventana sin mostrarla (la usan Start-AcGui y las pruebas). #>
     Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
     $script:ui = @{}
-    $script:AcWindow = Import-AcXaml 'MainWindow.xaml'
-    $script:ui.PointsTab.Content = Import-AcXaml 'Coordinates.xaml'
-    $script:ui.ProfilesTab.Content = Import-AcXaml 'Profiles.xaml'
-    $script:ui.SettingsTab.Content = Import-AcXaml 'Settings.xaml'
+    $script:AcWindow = (Import-AcXaml 'MainWindow.xaml').PSObject.BaseObject
+    # Content es de tipo object: se asigna el elemento WPF real (no el PSObject) para que se dibuje.
+    $script:ui.PointsTab.Content = (Import-AcXaml 'Coordinates.xaml').PSObject.BaseObject
+    $script:ui.ProfilesTab.Content = (Import-AcXaml 'Profiles.xaml').PSObject.BaseObject
+    $script:ui.SettingsTab.Content = (Import-AcXaml 'Settings.xaml').PSObject.BaseObject
     $script:AcWindow.Title = "$script:AcProduct v$script:AcVersion"
 
     Initialize-AcCombos
@@ -856,6 +861,11 @@ function Start-AcGui {
 
     Register-AcGuiEvents
     $script:AcUiTimer.Start()
+    return $script:AcWindow
+}
+
+function Start-AcGui {
+    [void](New-AcMainWindow)
     Write-AcLog -Level Info -Message 'Interfaz grafica abierta.'
     [void]$script:AcWindow.ShowDialog()
 }
