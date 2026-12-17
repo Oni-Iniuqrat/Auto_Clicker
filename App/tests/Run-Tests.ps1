@@ -413,6 +413,39 @@ Test-Case 'Detener durante la espera inicial' {
     Assert-Equal 'prueba' $eng.EndReason
 }
 
+Test-Case 'Inicializacion devuelve solo el estado de integridad' {
+    $r = @(Initialize-AcEnvironment -Base $tmp -SkipIntegrity -SkipNative)
+    Assert-Equal 1 $r.Count 'Initialize-AcEnvironment no debe emitir otros objetos'
+    Assert-True ($null -ne $r[0].PSObject.Properties['Status']) 'Falta Status'
+}
+
+Test-Case 'Punto de entrada AutoClicker.ps1 (proceso hijo): list-profiles, add-point y simulate' {
+    if (-not $IsWin) { return 'SKIP: requiere Windows' }
+    $app2 = Join-Path ([System.IO.Path]::GetTempPath()) ('acv3-entry-' + [guid]::NewGuid().ToString('N').Substring(0, 6))
+    Copy-Item -LiteralPath $AppBase -Destination $app2 -Recurse
+    Remove-Item -LiteralPath (Join-Path $app2 'tests') -Recurse -Force
+    $ps = Join-Path $PSHOME 'powershell.exe'
+    if (-not (Test-Path $ps)) { $ps = (Get-Process -Id $PID).Path }
+    $entry = Join-Path $app2 'AutoClicker.ps1'
+    try {
+        $out = & $ps -NoProfile -ExecutionPolicy Bypass -File $entry -Command list-profiles 2>&1 | Out-String
+        Assert-Equal 0 $LASTEXITCODE "list-profiles: $out"
+        Assert-True ($out -match 'Pruebas') "Salida inesperada: $out"
+        $m = @([ACv3.VirtualDesktop]::GetMonitors())[0]
+        $out = & $ps -NoProfile -ExecutionPolicy Bypass -File $entry -Command add-point -ProfileName Pruebas -Name E2E -X ($m.Left + 40) -Y ($m.Top + 40) 2>&1 | Out-String
+        Assert-Equal 0 $LASTEXITCODE "add-point: $out"
+        $out = & $ps -NoProfile -ExecutionPolicy Bypass -File $entry -Command simulate -ProfileName Pruebas -Cycles 2 -Interval 0,05 -Immediate 2>&1 | Out-String
+        Assert-Equal 0 $LASTEXITCODE "simulate: $out"
+        Assert-True ($out -match 'Ciclos completados') "Salida inesperada: $out"
+        # Perfil nuevo sin limites: debe exigir -Yes (codigo 2)
+        $null = & $ps -NoProfile -ExecutionPolicy Bypass -File $entry -Command new-profile -ProfileName SinLimites 2>&1
+        $null = & $ps -NoProfile -ExecutionPolicy Bypass -File $entry -Command add-point -ProfileName SinLimites -X ($m.Left + 40) -Y ($m.Top + 40) 2>&1
+        $out = & $ps -NoProfile -ExecutionPolicy Bypass -File $entry -Command simulate -ProfileName SinLimites -Immediate 2>&1 | Out-String
+        Assert-Equal 2 $LASTEXITCODE "Sin limites debe exigir -Yes (codigo 2): $out"
+    }
+    finally { Remove-Item -LiteralPath $app2 -Recurse -Force -ErrorAction SilentlyContinue }
+}
+
 # ============================================================================
 # 4. EXTREMO A EXTREMO: clic real sobre una ventana propia
 # ============================================================================

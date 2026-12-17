@@ -296,6 +296,6 @@ function Initialize-AcEnvironment {
     }
 
     if (-not $SkipNative) { Import-AcNativeEngine | Out-Null }
-    Initialize-AcProfiles
+    Initialize-AcProfiles | Out-Null
     return $integrity
 }
