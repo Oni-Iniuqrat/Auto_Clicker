@@ -1,0 +1,25 @@
+{
+  "SchemaVersion": 3,
+  "Id": "5d3c1f9e-6a0b-4a7e-9a36-1c2f7c0b9e01",
+  "Name": "Ejemplo multimonitor",
+  "Description": "Ejemplo: tres puntos en monitor principal, monitor a la izquierda (X negativa) y monitor arriba (Y negativa). Ajuste las coordenadas a su equipo.",
+  "IntervalMs": 1000,
+  "InitialDelayMs": 3000,
+  "StartMode": "Delayed",
+  "Button": "Left",
+  "DoubleClick": false,
+  "DoubleClickGapMs": 80,
+  "MaxCycles": 3,
+  "MaxClicks": 0,
+  "MaxDurationSec": 0,
+  "CyclePauseMs": 500,
+  "TimingMode": "AfterClick",
+  "Points": [
+    { "Id": "b1f6a3c2-0000-4000-8000-000000000001", "Name": "Principal centro", "X": 960, "Y": 540, "Enabled": true, "Order": 1, "DelayMs": -1 },
+    { "Id": "b1f6a3c2-0000-4000-8000-000000000002", "Name": "Monitor izquierdo", "X": -640, "Y": 400, "Enabled": false, "Order": 2, "DelayMs": 250 },
+    { "Id": "b1f6a3c2-0000-4000-8000-000000000003", "Name": "Monitor superior", "X": 960, "Y": -540, "Enabled": false, "Order": 3, "DelayMs": -1 }
+  ],
+  "CreatedUtc": "2026-12-17T00:00:00Z",
+  "ModifiedUtc": "2026-12-17T00:00:00Z",
+  "Generator": "AutoClicker Secure Portable 3.0.0 (ejemplo)"
+}

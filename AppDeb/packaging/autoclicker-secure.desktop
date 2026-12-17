@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AutoClicker Secure Portable
+Name[es]=AutoClicker Secure Portable
+Comment=Automatización de clics del mouse, sin red y bajo control del usuario
+Exec=autoclicker-secure gui
+Icon=autoclicker-secure
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=clic;mouse;automatizacion;autoclicker;
+StartupNotify=true

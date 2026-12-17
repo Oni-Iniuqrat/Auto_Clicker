@@ -1,0 +1,17 @@
+Package: autoclicker-secure
+Version: @VERSION@
+Section: utils
+Priority: optional
+Architecture: all
+Depends: python3 (>= 3.8), python3-tk, libx11-6, libxtst6
+Recommends: libxinerama1
+Suggests: ydotool
+Installed-Size: @SIZE@
+Maintainer: Oni-Iniuqrat <https://github.com/Oni-Iniuqrat>
+Homepage: https://github.com/Oni-Iniuqrat/Auto_Clicker
+Description: AutoClicker Secure Portable - automatización de clics del mouse
+ Herramienta de automatización de clics transparente y controlada por el
+ usuario: puntos multimonitor, perfiles JSON, programación por ciclos o
+ duración, atajos globales de parada (F6/F7/F8), GUI (Tk) y CLI completas.
+ No realiza conexiones de red, no se inicia automáticamente y guarda sus
+ datos solo en ~/.config/autoclicker-secure.

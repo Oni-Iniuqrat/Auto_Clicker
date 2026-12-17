@@ -1,0 +1,110 @@
+{
+  "description": "Capa 3 - Catálogo de proveedores y servicios externos para clasificar conexiones. La aplicación AutoClicker no debe contactar ninguno.",
+  "ai_providers": {
+    "OpenAI": [
+      "api.openai.com",
+      "openai.com",
+      "chatgpt.com"
+    ],
+    "Azure OpenAI": [
+      ".openai.azure.com",
+      "cognitiveservices.azure.com"
+    ],
+    "Anthropic": [
+      "api.anthropic.com",
+      "anthropic.com",
+      "claude.ai"
+    ],
+    "Google Gemini / Vertex AI": [
+      "generativelanguage.googleapis.com",
+      "aiplatform.googleapis.com"
+    ],
+    "AWS Bedrock": [
+      "bedrock-runtime.",
+      "bedrock."
+    ],
+    "Mistral": [
+      "api.mistral.ai"
+    ],
+    "Cohere": [
+      "api.cohere.ai",
+      "api.cohere.com"
+    ],
+    "Groq": [
+      "api.groq.com"
+    ],
+    "DeepSeek": [
+      "api.deepseek.com"
+    ],
+    "xAI": [
+      "api.x.ai"
+    ],
+    "Perplexity": [
+      "api.perplexity.ai"
+    ],
+    "Together AI": [
+      "api.together.xyz",
+      "api.together.ai"
+    ],
+    "OpenRouter": [
+      "openrouter.ai"
+    ],
+    "Hugging Face": [
+      "huggingface.co",
+      "api-inference.huggingface.co"
+    ],
+    "Replicate": [
+      "api.replicate.com"
+    ],
+    "Ollama (local)": [
+      "localhost:11434",
+      "127.0.0.1:11434"
+    ]
+  },
+  "external_services": {
+    "GitHub": [
+      "github.com",
+      "api.github.com",
+      "raw.githubusercontent.com",
+      "objects.githubusercontent.com"
+    ],
+    "Microsoft telemetry": [
+      "vortex.data.microsoft.com",
+      "settings-win.data.microsoft.com"
+    ],
+    "Google analytics": [
+      "google-analytics.com",
+      "googletagmanager.com"
+    ],
+    "Code signing timestamp": [
+      "timestamp.digicert.com",
+      "timestamp.sectigo.com",
+      "timestamp.globalsign.com"
+    ],
+    "Package registries": [
+      "pypi.org",
+      "files.pythonhosted.org",
+      "www.powershellgallery.com",
+      "registry.npmjs.org"
+    ],
+    "VirusTotal": [
+      "virustotal.com"
+    ],
+    "JSON Schema": [
+      "json-schema.org"
+    ]
+  },
+  "allowed_references": {
+    "comment": "Dominios que pueden aparecer en código fuente SOLO como texto (documentación, enlaces, $id de esquema), nunca como destino de conexión.",
+    "domains": [
+      "github.com",
+      "json-schema.org",
+      "schemas.microsoft.com",
+      "www.w3.org",
+      "virustotal.com",
+      "python.org",
+      "www.python.org",
+      "www.apple.com"
+    ]
+  }
+}

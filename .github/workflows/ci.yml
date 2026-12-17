@@ -1,0 +1,163 @@
+# AutoClicker Secure Portable - integración continua en los 3 sistemas operativos.
+# Valida cada versión en su sistema real y construye los paquetes de distribución.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows (PowerShell 5.1 + WPF + SendInput)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pruebas en Windows PowerShell 5.1 (estáticas, lógica, motor y clic real)
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion
+          powershell -NoProfile -ExecutionPolicy Bypass -File App\tests\Run-Tests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Pruebas en PowerShell 7
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File App/tests/Run-Tests.ps1 -SkipE2E
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = @('App', 'Security') | ForEach-Object { Invoke-ScriptAnalyzer -Path $_ -Recurse -Severity Error }
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+
+      - name: CLI de extremo a extremo (simulación, sin clics)
+        shell: powershell
+        run: |
+          $app = Join-Path $env:RUNNER_TEMP 'app'
+          Copy-Item App $app -Recurse
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$app\AutoClicker.ps1" -Command info
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$app\AutoClicker.ps1" -Command add-point -ProfileName Pruebas -Name CI -X 50 -Y 50
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$app\AutoClicker.ps1" -Command simulate -ProfileName Pruebas -Cycles 3 -Interval 0,1 -Immediate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$app\AutoClicker.ps1" -Command export-stats -OutFile "$env:RUNNER_TEMP\stats.csv"
+          Get-Content "$env:RUNNER_TEMP\stats.csv"
+
+      - name: GUI WPF - carga de ventana y XAML (sin interacción)
+        shell: powershell
+        run: |
+          $code = @'
+          Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
+          foreach ($m in 'Core','Validation','Mouse','Coordinates','Profiles','Statistics','Automation','Cli','Gui') { . ".\App\Modules\$m.ps1" }
+          $tmp = Join-Path $env:RUNNER_TEMP 'guiapp'; Copy-Item App $tmp -Recurse
+          $null = Initialize-AcEnvironment -Base $tmp -SkipIntegrity
+          $script:AcWindow = Import-AcXaml 'MainWindow.xaml'
+          $script:ui.PointsTab.Content = Import-AcXaml 'Coordinates.xaml'
+          $script:ui.ProfilesTab.Content = Import-AcXaml 'Profiles.xaml'
+          $script:ui.SettingsTab.Content = Import-AcXaml 'Settings.xaml'
+          Initialize-AcCombos; Set-AcTheme 'Dark'; Update-AcProfileCombo; Show-AcProfileInUi; Show-AcSettingsInUi
+          Set-AcTheme 'Light'
+          "Controles cargados: $($script:ui.Count)"
+          '@
+          powershell -NoProfile -STA -ExecutionPolicy Bypass -Command $code
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Seguridad (integridad, conexiones en ejecución, aislamiento)
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Security\isolation\Test-Isolation.ps1 -AppPath App
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell -NoProfile -ExecutionPolicy Bypass -File Security\network\Watch-Connections.ps1 -AppPath App -Seconds 15
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Paquete Windows (Capa 5)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File Security\distribution\Build-WindowsRelease.ps1
+
+      - name: Verificar manifiesto del paquete
+        shell: powershell
+        run: |
+          $stage = Get-ChildItem dist\staging -Directory | Select-Object -First 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File Security\integrity\Test-Manifest.ps1 -Path $stage.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoClicker-Windows
+          path: |
+            dist/*.zip
+            dist/*.sha256
+
+  linux:
+    name: Linux (Python ${{ matrix.python }} + X11/XTest bajo Xvfb)
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.8", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Dependencias del sistema
+        run: sudo apt-get update && sudo apt-get install -y xvfb libxtst6 libxinerama1 python3-tk shellcheck
+      - name: Pruebas unitarias e integración
+        run: python -m unittest discover -s Core-Py/tests -v
+      - name: Pruebas X11 reales (clics recibidos por una ventana Tk)
+        run: xvfb-run -a -s "-screen 0 1600x900x24" python -m unittest discover -s Core-Py/tests -k X11 -v
+      - name: Análisis estático
+        run: |
+          python -m pip install pyflakes
+          python -m pyflakes Core-Py Security
+          shellcheck AppDeb/*.sh AppMac/*.command AppMac/*.sh AppMac/packaging/launcher.sh Security/integrity/*.sh
+      - name: Capa de seguridad completa + paquetes
+        run: python Security/run_all.py --build
+      - name: Instalar el .deb y probarlo
+        if: matrix.python == '3.12'
+        run: |
+          sudo apt-get install -y ./dist/autoclicker-secure_*_all.deb
+          autoclicker-secure --backend dummy profiles list
+          autoclicker-secure --backend dummy verify
+          xvfb-run -a autoclicker-secure --backend x11 monitors
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: AutoClicker-Linux-macOS-paquetes
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS
+            dist/release-report.md
+            Security/reports/
+
+  macos:
+    name: macOS (CoreGraphics)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pruebas unitarias e integración
+        run: python -m unittest discover -s Core-Py/tests -v
+      - name: Backend CoreGraphics (monitores, posición, movimiento)
+        run: |
+          cd Core-Py
+          python -m autoclicker --backend macos --data-dir "$RUNNER_TEMP/acdata" info
+          python -m autoclicker --backend macos --data-dir "$RUNNER_TEMP/acdata" monitors
+          python -m autoclicker --backend macos --data-dir "$RUNNER_TEMP/acdata" position
+      - name: Paquetes macOS y firma ad-hoc
+        run: |
+          python Security/distribution/build_release.py --targets macos
+          bash Security/integrity/sign-macos.sh "dist/staging/macos-app/AutoClicker Secure.app" - || true
+          python Security/integrity/manifest.py verify "dist/staging/macos-app/AutoClicker Secure.app/Contents/Resources"

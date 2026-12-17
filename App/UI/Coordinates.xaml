@@ -1,0 +1,80 @@
+<!--
+  AutoClicker Secure Portable v3.0 - Administrador y editor visual de puntos
+  Archivo: App/UI/Coordinates.xaml (contenido de la pestaña "Puntos")
+  Nota: en este archivo los estilos se referencian con DynamicResource porque
+  se analiza por separado y se inserta después en la ventana principal.
+-->
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid.RowDefinitions>
+    <RowDefinition Height="*" MinHeight="180"/>
+    <RowDefinition Height="Auto"/>
+    <RowDefinition Height="230"/>
+  </Grid.RowDefinitions>
+  <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="*"/>
+    <ColumnDefinition Width="250"/>
+  </Grid.ColumnDefinitions>
+
+  <!-- Lista de puntos -->
+  <DataGrid x:Name="PointsGrid" Grid.Row="0" Grid.Column="0" Margin="0,0,10,0">
+    <DataGrid.Columns>
+      <DataGridTextColumn Header="#" Binding="{Binding Order}" Width="40"/>
+      <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*"/>
+      <DataGridTextColumn Header="X" Binding="{Binding X}" Width="70"/>
+      <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="70"/>
+      <DataGridTextColumn Header="Activo" Binding="{Binding EnabledText}" Width="60"/>
+      <DataGridTextColumn Header="Retardo" Binding="{Binding DelayText}" Width="80"/>
+    </DataGrid.Columns>
+  </DataGrid>
+
+  <!-- Editor del punto seleccionado -->
+  <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="10">
+    <StackPanel>
+      <TextBlock Text="Punto seleccionado" Style="{DynamicResource Section}" Margin="0,0,0,6"/>
+      <TextBlock Text="Nombre" Style="{DynamicResource Muted}"/>
+      <TextBox x:Name="PointNameBox"/>
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="X" Style="{DynamicResource Muted}"/>
+          <TextBox x:Name="PointXBox"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Y" Style="{DynamicResource Muted}"/>
+          <TextBox x:Name="PointYBox"/>
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="Retardo propio (ms, vacío = perfil)" Style="{DynamicResource Muted}"/>
+      <TextBox x:Name="PointDelayBox"/>
+      <CheckBox x:Name="PointEnabledCheck" Content="Activo"/>
+      <Button x:Name="ApplyPointButton" Content="Guardar cambios" Margin="0,6,0,0"/>
+      <TextBlock x:Name="PointMonitorText" Style="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+    </StackPanel>
+  </Border>
+
+  <!-- Acciones -->
+  <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,6">
+    <Button x:Name="CaptureButton" Content="Capturar (clic o F9)" ToolTip="Minimiza la ventana. Haga clic en la posición o pulse F9 (F9 no genera clic). ESC cancela."/>
+    <Button x:Name="AddCurrentButton" Content="Usar posición actual (en 3 s)"/>
+    <Button x:Name="AddManualButton" Content="Agregar manual"/>
+    <Button x:Name="DuplicatePointButton" Content="Duplicar"/>
+    <Button x:Name="TogglePointButton" Content="Activar/Desactivar"/>
+    <Button x:Name="MoveUpButton" Content="▲ Subir"/>
+    <Button x:Name="MoveDownButton" Content="▼ Bajar"/>
+    <Button x:Name="TestPointButton" Content="Probar posición (sin clic)"/>
+    <Button x:Name="DeletePointButton" Content="Eliminar"/>
+  </WrapPanel>
+
+  <!-- Mapa del escritorio virtual -->
+  <Border Grid.Row="2" Grid.ColumnSpan="2" Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="6">
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+      <Grid>
+        <TextBlock Text="Mapa del escritorio virtual (clic sobre un punto para seleccionarlo)" Style="{DynamicResource Muted}"/>
+        <TextBlock x:Name="MapInfoText" Style="{DynamicResource Muted}" HorizontalAlignment="Right"/>
+      </Grid>
+      <Canvas x:Name="MapCanvas" Grid.Row="1" ClipToBounds="True" Background="Transparent"/>
+    </Grid>
+  </Border>
+</Grid>

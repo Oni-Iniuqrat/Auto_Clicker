@@ -1,0 +1,23 @@
+# Capa de seguridad: privacidad (credenciales) y control de conexiones en cada cambio.
+name: Security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Capa 2 - credenciales y archivos secretos
+        run: python3 Security/privacy/scan_secrets.py . --allow Security/privacy/scan_secrets.py
+      - name: Capa 3 - APIs de red y proveedores de IA
+        run: python3 Security/network/audit_connections.py . --json network.json
+      - name: Capa 4 - aislamiento
+        run: python3 Security/isolation/check_isolation.py .

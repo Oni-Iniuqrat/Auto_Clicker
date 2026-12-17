@@ -1,0 +1,23 @@
+{
+  "SchemaVersion": 3,
+  "Id": "8e2b7d44-1f3c-4c55-b0a8-2d6e9f1a7c10",
+  "Name": "Ejemplo pruebas seguras",
+  "Description": "Simulación recomendada para validar: 5 ciclos de 0,5 s sobre el centro de la pantalla principal. Ejecútelo primero con 'Simular'.",
+  "IntervalMs": 500,
+  "InitialDelayMs": 3000,
+  "StartMode": "Delayed",
+  "Button": "Left",
+  "DoubleClick": false,
+  "DoubleClickGapMs": 80,
+  "MaxCycles": 5,
+  "MaxClicks": 0,
+  "MaxDurationSec": 30,
+  "CyclePauseMs": 0,
+  "TimingMode": "FixedRate",
+  "Points": [
+    { "Id": "c0ffee00-0000-4000-8000-000000000001", "Name": "Centro", "X": 640, "Y": 360, "Enabled": true, "Order": 1, "DelayMs": -1 }
+  ],
+  "CreatedUtc": "2026-12-17T00:00:00Z",
+  "ModifiedUtc": "2026-12-17T00:00:00Z",
+  "Generator": "AutoClicker Secure Portable 3.0.0 (ejemplo)"
+}

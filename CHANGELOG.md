@@ -1,0 +1,32 @@
+# Registro de cambios
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según [SemVer](https://semver.org/lang/es/).
+
+## [3.0.0] - 2026-12-17
+
+### Añadido
+- **App (Windows)**: interfaz gráfica WPF (tema oscuro/claro) con panel de estado, contadores, tiempo transcurrido y
+  restante, barra de próxima acción y botones grandes; pestañas Ejecución, Puntos, Perfiles, Configuración y Registro.
+- Motor nativo C# (`Engine.cs`) en hilo independiente: `Stopwatch`, `timeBeginPeriod(1)`, `SendInput`, verificación de
+  posición, liberación de botones, modos *intervalo tras clic* y *cadencia fija*.
+- DPI Per-Monitor-V2, enumeración de monitores, validación de puntos por monitor real.
+- Administrador visual de puntos: captura con clic o F9, posición actual, manual, editar, renombrar, duplicar, ordenar,
+  activar/desactivar, probar sin clic, retardo por punto; mapa del escritorio virtual.
+- Perfiles JSON (crear, renombrar, duplicar, eliminar, exportar, importar con validación) y esquema compartido.
+- Programación: inicio inmediato o con espera, límites por ciclos, clics y duración, pausa entre ciclos, tope de seguridad.
+- Estadísticas de sesión en CSV y exportación; registro local sin datos privados.
+- CLI: menú numérico y comandos no interactivos (`-Command run|simulate|add-point|...`).
+- `Ejecutar.bat` (UAC opcional, rutas con espacios, códigos de salida) y `Ejecutar-CLI.bat`.
+- **AppDeb (Linux)** y **AppMac (macOS)** sobre el núcleo `Core-Py` (Python estándar + ctypes): backends X11/XTest,
+  CoreGraphics, ydotool (Wayland); GUI Tk y CLI equivalentes; paquetes `.tar.gz`, `.deb`, `.app` y `.zip`.
+- **Security/**: manifiestos SHA-256 y firma (Capa 1), escáner de credenciales (Capa 2), auditoría de conexiones y
+  proveedores de IA (Capa 3), pruebas de aislamiento (Capa 4), construcción de paquetes limpios (Capa 5).
+- Pruebas automáticas (PowerShell sin Pester, `unittest`, X11 real bajo Xvfb) y CI en Windows, Ubuntu y macOS.
+
+### Corregido (respecto a v2.3)
+- La parada durante la espera inicial no tenía efecto.
+- Posibles botones presionados al interrumpir.
+- Coordenadas aceptadas en huecos entre monitores de distinto tamaño.
+
+## [2.3] - 2026
+Versión de consola: intervalos decimales, Stopwatch, F6/F7/F8, escritorio virtual. Ver [docs/HISTORY.md](docs/HISTORY.md).

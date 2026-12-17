@@ -1,0 +1,50 @@
+# ---- Datos del usuario (nunca se publican: Capa 2 / Capa 5) ----
+App/config.json
+App/config.json.*
+App/Profiles/*
+!App/Profiles/.gitkeep
+App/Logs/*
+!App/Logs/.gitkeep
+App/tests/last-results.json
+Core-Py/data/
+**/data/
+portable.flag
+integrity.sha256
+
+# ---- Credenciales y secretos ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials.json
+client_secret*.json
+service-account*.json
+.npmrc
+.pypirc
+.netrc
+*.kdbx
+
+# ---- Construcción ----
+dist/
+build/
+Security/reports/
+*.deb
+*.tar.gz
+*.zip
+
+# ---- Sistema / editores ----
+__pycache__/
+*.pyc
+*.tmp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,361 @@
+<!--
+  AutoClicker Secure Portable v3.0 - Ventana principal (WPF)
+  Archivo: App/UI/MainWindow.xaml
+  Cargado con XamlReader desde Gui.ps1. Las pestañas Puntos, Perfiles y
+  Configuración se cargan desde Coordinates.xaml, Profiles.xaml y Settings.xaml.
+  Los colores usan DynamicResource para cambiar de tema en caliente.
+-->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AutoClicker Secure Portable v3.0"
+        Width="1180" Height="780" MinWidth="960" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource FgBrush}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+  <Window.Resources>
+    <!-- Paleta (Gui.ps1 la reemplaza al cambiar de tema) -->
+    <SolidColorBrush x:Key="BgBrush" Color="#16181D"/>
+    <SolidColorBrush x:Key="PanelBrush" Color="#1E2128"/>
+    <SolidColorBrush x:Key="CardBrush" Color="#262A33"/>
+    <SolidColorBrush x:Key="InputBrush" Color="#2E333D"/>
+    <SolidColorBrush x:Key="FgBrush" Color="#E8EAED"/>
+    <SolidColorBrush x:Key="MutedBrush" Color="#9AA0A6"/>
+    <SolidColorBrush x:Key="LineBrush" Color="#3A3F4B"/>
+    <SolidColorBrush x:Key="AccentBrush" Color="#4C8DFF"/>
+    <SolidColorBrush x:Key="OkBrush" Color="#2EBD6B"/>
+    <SolidColorBrush x:Key="WarnBrush" Color="#F0A429"/>
+    <SolidColorBrush x:Key="ErrBrush" Color="#E5484D"/>
+    <SolidColorBrush x:Key="IdleBrush" Color="#6B7280"/>
+
+    <Style TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Muted" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Margin" Value="0,10,0,6"/>
+    </Style>
+    <Style x:Key="TileValue" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="{DynamicResource InputBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="Padding" Value="6,4"/>
+      <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="Margin" Value="0,4"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <!-- La plantilla estándar del ComboBox tiene fondo claro en ambos temas: texto oscuro fijo para que sea legible -->
+    <Style TargetType="ComboBox">
+      <Setter Property="Margin" Value="0,2"/>
+      <Setter Property="Padding" Value="6,4"/>
+      <Setter Property="Foreground" Value="#111827"/>
+    </Style>
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="#111827"/>
+    </Style>
+    <Style TargetType="Label">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+    </Style>
+
+    <Style TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="Padding" Value="12,6"/>
+      <Setter Property="Margin" Value="0,0,6,6"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="BtnBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" CornerRadius="6" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="BtnBorder" Property="Opacity" Value="0.4"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="BigButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Height" Value="48"/>
+      <Setter Property="Margin" Value="0,0,0,8"/>
+      <Setter Property="Foreground" Value="White"/>
+    </Style>
+
+    <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Border x:Name="TabBorder" Padding="16,8" Margin="0,0,4,0" CornerRadius="6,6,0,0" Background="Transparent">
+              <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource CardBrush}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="DataGrid">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="RowBackground" Value="{DynamicResource PanelBrush}"/>
+      <Setter Property="AlternatingRowBackground" Value="{DynamicResource CardBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="HeadersVisibility" Value="Column"/>
+      <Setter Property="AutoGenerateColumns" Value="False"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="SelectionMode" Value="Single"/>
+      <Setter Property="CanUserAddRows" Value="False"/>
+      <Setter Property="CanUserDeleteRows" Value="False"/>
+      <Setter Property="CanUserSortColumns" Value="False"/>
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Setter Property="BorderThickness" Value="0,0,1,1"/>
+    </Style>
+    <Style TargetType="ListBox">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FgBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+    </Style>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="Margin" Value="0,0,8,8"/>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel LastChildFill="True">
+
+    <!-- ================= CABECERA ================= -->
+    <Border DockPanel.Dock="Top" Background="{DynamicResource PanelBrush}" Padding="16,10" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal">
+          <Ellipse x:Name="StatusDot" Width="16" Height="16" Fill="{DynamicResource IdleBrush}" Margin="0,0,10,0"/>
+          <StackPanel>
+            <TextBlock Text="AutoClicker Secure Portable" FontSize="18" FontWeight="SemiBold"/>
+            <TextBlock x:Name="StatusText" Text="Inactivo" Style="{StaticResource Muted}"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="Perfil:" Margin="0,0,8,0" Style="{StaticResource Muted}"/>
+          <ComboBox x:Name="ProfileCombo" Width="220" Margin="0,0,10,0"/>
+          <Button x:Name="ThemeButton" Content="Tema claro/oscuro" Margin="0"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- ================= BARRA DE ESTADO ================= -->
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource PanelBrush}" Padding="16,6" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock x:Name="FooterText" Style="{StaticResource Muted}" Text="Escritorio virtual: -" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="CursorText" Grid.Column="1" Style="{StaticResource Muted}" Text="Cursor: -"/>
+      </Grid>
+    </Border>
+
+    <!-- ================= CUERPO ================= -->
+    <Grid Margin="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="330"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- Panel de control (siempre visible: el boton Detener nunca queda oculto) -->
+      <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,12,0">
+        <StackPanel>
+          <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+            <StackPanel>
+              <TextBlock Text="Estado del motor" Style="{StaticResource Muted}"/>
+              <TextBlock x:Name="EngineStateText" Text="Inactivo" FontSize="20" FontWeight="SemiBold"/>
+              <TextBlock x:Name="EndReasonText" Text="" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+
+          <UniformGrid Columns="2">
+            <Border Style="{StaticResource Card}">
+              <StackPanel><TextBlock Text="Ciclos" Style="{StaticResource Muted}"/><TextBlock x:Name="CyclesText" Text="0" Style="{StaticResource TileValue}"/></StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+              <StackPanel><TextBlock Text="Clics" Style="{StaticResource Muted}"/><TextBlock x:Name="ClicksText" Text="0" Style="{StaticResource TileValue}"/></StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}">
+              <StackPanel><TextBlock Text="Transcurrido" Style="{StaticResource Muted}"/><TextBlock x:Name="ElapsedText" Text="00:00:00" Style="{StaticResource TileValue}"/></StackPanel>
+            </Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+              <StackPanel><TextBlock Text="Restante" Style="{StaticResource Muted}"/><TextBlock x:Name="RemainingText" Text="-" Style="{StaticResource TileValue}"/></StackPanel>
+            </Border>
+          </UniformGrid>
+
+          <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+            <StackPanel>
+              <Grid>
+                <TextBlock Text="Intervalo" Style="{StaticResource Muted}"/>
+                <TextBlock x:Name="IntervalText" Text="-" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+              </Grid>
+              <Grid Margin="0,4,0,0">
+                <TextBlock Text="Punto actual" Style="{StaticResource Muted}"/>
+                <TextBlock x:Name="CurrentPointText" Text="-" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+              </Grid>
+              <Grid Margin="0,4,0,0">
+                <TextBlock Text="Siguiente acción en" Style="{StaticResource Muted}"/>
+                <TextBlock x:Name="NextText" Text="-" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+              </Grid>
+              <ProgressBar x:Name="NextProgress" Height="6" Margin="0,8,0,0" Minimum="0" Maximum="100" Value="0"
+                           Background="{DynamicResource InputBrush}" Foreground="{DynamicResource AccentBrush}" BorderThickness="0"/>
+            </StackPanel>
+          </Border>
+
+          <Button x:Name="StartButton" Content="▶  Iniciar" Style="{StaticResource BigButton}" Background="{DynamicResource OkBrush}"/>
+          <Button x:Name="PauseButton" Content="❚❚  Pausar (F7)" Style="{StaticResource BigButton}" Background="{DynamicResource WarnBrush}" IsEnabled="False"/>
+          <Button x:Name="StopButton" Content="■  Detener (F6)" Style="{StaticResource BigButton}" Background="{DynamicResource ErrBrush}"/>
+          <Button x:Name="SimulateButton" Content="Simular (sin clics)" Height="36" Margin="0,0,0,8"/>
+          <TextBlock x:Name="HotkeysText" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                     Text="F6 detener · F7 pausar/reanudar · F8 emergencia (funcionan aunque la ventana no tenga el foco)"/>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Pestañas -->
+      <TabControl x:Name="MainTabs" Grid.Column="1" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource LineBrush}" Padding="12">
+
+        <TabItem Header="Ejecución">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid x:Name="ExecutionPanel" Margin="4">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="24"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+
+              <StackPanel>
+                <TextBlock Text="Intervalo entre clics" Style="{StaticResource Section}" Margin="0,0,0,6"/>
+                <ComboBox x:Name="IntervalPresetCombo"/>
+                <Grid Margin="0,4,0,0">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="90"/></Grid.ColumnDefinitions>
+                  <TextBox x:Name="IntervalCustomBox" ToolTip="Acepta punto o coma decimal: 0,25 o 0.25"/>
+                  <ComboBox x:Name="IntervalUnitCombo" Grid.Column="1" Margin="6,2,0,2"/>
+                </Grid>
+                <TextBlock Text="Punto o coma decimal. Mínimo 10 ms." Style="{StaticResource Muted}"/>
+
+                <TextBlock Text="Programación de inicio" Style="{StaticResource Section}"/>
+                <CheckBox x:Name="ImmediateCheck" Content="Iniciar inmediatamente (sin espera)"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="Espera inicial (segundos)"/>
+                  <TextBox x:Name="InitialDelayBox" Grid.Column="1"/>
+                </Grid>
+
+                <TextBlock Text="Tipo de clic" Style="{StaticResource Section}"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="160"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="Botón del mouse"/>
+                  <ComboBox x:Name="ButtonCombo" Grid.Column="1"/>
+                </Grid>
+                <CheckBox x:Name="DoubleClickCheck" Content="Doble clic"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="Separación del doble clic (ms)"/>
+                  <TextBox x:Name="DoubleGapBox" Grid.Column="1"/>
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Límites (0 = sin límite)" Style="{StaticResource Section}" Margin="0,0,0,6"/>
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                  <TextBlock Text="Cantidad de ciclos"/>
+                  <TextBox x:Name="MaxCyclesBox" Grid.Column="1"/>
+                  <TextBlock Grid.Row="1" Text="Cantidad de clics"/>
+                  <TextBox x:Name="MaxClicksBox" Grid.Row="1" Grid.Column="1"/>
+                  <TextBlock Grid.Row="2" Text="Duración máxima (segundos)"/>
+                  <TextBox x:Name="MaxDurationBox" Grid.Row="2" Grid.Column="1"/>
+                  <TextBlock Grid.Row="3" Text="Pausa extra entre ciclos (ms)"/>
+                  <TextBox x:Name="CyclePauseBox" Grid.Row="3" Grid.Column="1"/>
+                </Grid>
+                <TextBlock Text="Un ciclo = un recorrido por todos los puntos activos. La duración no cuenta pausas ni la espera inicial."
+                           Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                <TextBlock Text="Precisión temporal" Style="{StaticResource Section}"/>
+                <ComboBox x:Name="TimingModeCombo"/>
+                <TextBlock Text="Intervalo tras clic: el intervalo empieza al terminar el clic. Cadencia fija: compensa la duración del clic para no acumular retraso."
+                           Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+
+                <TextBlock x:Name="ValidationText" Foreground="{DynamicResource ErrBrush}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                <TextBlock x:Name="SavedText" Style="{StaticResource Muted}" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+        </TabItem>
+
+        <TabItem x:Name="PointsTab" Header="Puntos"/>
+        <TabItem x:Name="ProfilesTab" Header="Perfiles"/>
+        <TabItem x:Name="SettingsTab" Header="Configuración"/>
+
+        <TabItem Header="Registro">
+          <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <TextBox x:Name="LogBox" IsReadOnly="True" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AcceptsReturn="True"/>
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,0">
+              <Button x:Name="OpenLogsButton" Content="Abrir carpeta de registros"/>
+              <Button x:Name="ClearLogViewButton" Content="Limpiar vista"/>
+            </StackPanel>
+          </Grid>
+        </TabItem>
+      </TabControl>
+    </Grid>
+  </DockPanel>
+</Window>

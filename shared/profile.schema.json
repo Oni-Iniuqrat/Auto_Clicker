@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Oni-Iniuqrat/Auto_Clicker/shared/profile.schema.json",
+  "title": "AutoClicker Secure Portable - Perfil (SchemaVersion 3)",
+  "description": "Formato común de perfiles para Windows (App), Linux (AppDeb) y macOS (AppMac). Las coordenadas son del escritorio virtual de cada sistema: en Windows píxeles físicos; en macOS puntos; en X11 píxeles del root window.",
+  "type": "object",
+  "required": ["Name", "IntervalMs", "Points"],
+  "additionalProperties": true,
+  "properties": {
+    "SchemaVersion": { "type": "integer", "minimum": 1, "maximum": 3, "default": 3 },
+    "Id": { "type": "string" },
+    "Name": { "type": "string", "minLength": 1, "maxLength": 60, "pattern": "^[^\\\\/:*?\"<>|]+$" },
+    "Description": { "type": "string" },
+    "IntervalMs": { "type": "integer", "minimum": 10, "maximum": 86400000, "description": "Tiempo entre clics en ms." },
+    "InitialDelayMs": { "type": "integer", "minimum": 0, "maximum": 3600000, "default": 0 },
+    "StartMode": { "enum": ["Immediate", "Delayed"], "default": "Delayed" },
+    "Button": { "enum": ["Left", "Right", "Middle"], "default": "Left" },
+    "DoubleClick": { "type": "boolean", "default": false },
+    "DoubleClickGapMs": { "type": "integer", "minimum": 0, "maximum": 2000, "default": 80 },
+    "MaxCycles": { "type": "integer", "minimum": 0, "description": "0 = sin límite. Ciclo = recorrido por todos los puntos activos." },
+    "MaxClicks": { "type": "integer", "minimum": 0, "description": "0 = sin límite." },
+    "MaxDurationSec": { "type": "integer", "minimum": 0, "description": "0 = sin límite. No cuenta pausas ni la espera inicial." },
+    "CyclePauseMs": { "type": "integer", "minimum": 0, "default": 0 },
+    "TimingMode": { "enum": ["AfterClick", "FixedRate"], "default": "AfterClick" },
+    "Points": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "required": ["Name", "X", "Y"],
+        "properties": {
+          "Id": { "type": "string" },
+          "Name": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "X": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+          "Y": { "type": "integer", "minimum": -100000, "maximum": 100000 },
+          "Enabled": { "type": "boolean", "default": true },
+          "Order": { "type": "integer", "minimum": 0 },
+          "DelayMs": { "type": "integer", "minimum": -1, "maximum": 86400000, "default": -1, "description": "-1 = usar IntervalMs del perfil." }
+        }
+      }
+    },
+    "CreatedUtc": { "type": "string" },
+    "ModifiedUtc": { "type": "string" },
+    "Generator": { "type": "string" }
+  }
+}

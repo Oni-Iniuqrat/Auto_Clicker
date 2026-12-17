@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- AutoClicker Secure Portable - icono original (escudo + cursor + ondas de clic) -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C8DFF"/>
+      <stop offset="1" stop-color="#1E4FB8"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#16181D"/>
+  <path d="M128 30 L206 60 V120 C206 170 172 206 128 226 C84 206 50 170 50 120 V60 Z" fill="url(#g)"/>
+  <circle cx="112" cy="104" r="22" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="6"/>
+  <circle cx="112" cy="104" r="40" fill="none" stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="6"/>
+  <path d="M112 104 L112 186 L132 166 L146 198 L162 191 L148 160 L176 158 Z" fill="#FFFFFF" stroke="#16181D" stroke-width="6" stroke-linejoin="round"/>
+</svg>
