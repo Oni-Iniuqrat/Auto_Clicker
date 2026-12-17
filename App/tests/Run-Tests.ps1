@@ -218,14 +218,22 @@ Test-Case 'Validacion de perfiles: rechaza datos invalidos' {
 }
 
 Test-Case 'Perfiles: crear, puntos, renombrar, duplicar, exportar, importar, eliminar' {
+    # Fuera de Windows solo se valida el rango numerico, por lo que se prueban coordenadas
+    # negativas (monitores a la izquierda / arriba). En Windows se usan posiciones reales del
+    # primer monitor, porque la validacion consulta los monitores conectados.
+    if ($IsWin) {
+        $m = @([ACv3.VirtualDesktop]::GetMonitors())[0]
+        $pts = @(@(($m.Left + 10), ($m.Top + 20)), @(($m.Left + 200), ($m.Top + 300)), @(($m.Left + 100), ($m.Top + 50)))
+    }
+    else { $pts = @(@(10, 20), @(-1500, 300), @(100, -900)) }
     $p = New-AcProfile -Name 'Prueba CI'
-    Add-AcPoint $p (New-AcPoint -Name 'A' -X 10 -Y 20)
-    Add-AcPoint $p (New-AcPoint -Name 'B' -X -1500 -Y 300)    # monitor a la izquierda
-    Add-AcPoint $p (New-AcPoint -Name 'C' -X 100 -Y -900)     # monitor arriba
+    Add-AcPoint $p (New-AcPoint -Name 'A' -X $pts[0][0] -Y $pts[0][1])
+    Add-AcPoint $p (New-AcPoint -Name 'B' -X $pts[1][0] -Y $pts[1][1])
+    Add-AcPoint $p (New-AcPoint -Name 'C' -X $pts[2][0] -Y $pts[2][1])
     Save-AcProfile $p | Out-Null
     $r = Get-AcProfile 'Prueba CI'
     Assert-Equal 3 $r.Points.Count
-    Assert-Equal -1500 $r.Points[1].X
+    Assert-Equal $pts[1][0] $r.Points[1].X
     Assert-Equal 2 $r.Points[1].Order
 
     [void](Move-AcPoint $r $r.Points[2].Id -1)
@@ -330,6 +338,12 @@ Test-Case 'Escritorio virtual y monitores' {
     Assert-True ($vd.Width -gt 0 -and $vd.Height -gt 0) "Escritorio virtual vacio: $($vd.Summary)"
     Write-Host "         $($vd.Summary) | DPI $([ACv3.Dpi]::Mode)"
     foreach ($m in (Get-AcMonitors)) { Write-Host "         $($m.ToString())" }
+}
+
+Test-Case 'Rechazo de puntos fuera de los monitores al agregar' {
+    if (-not $IsWin) { return 'SKIP: requiere Windows' }
+    $p = Get-AcProfile 'Pruebas'
+    Assert-Throws { Add-AcPoint $p (New-AcPoint -Name 'Lejos' -X ([ACv3.VirtualDesktop]::Right + 5000) -Y 0) } 'Debio rechazar el punto'
 }
 
 Test-Case 'Validacion del plan rechaza puntos fuera de pantalla' {
