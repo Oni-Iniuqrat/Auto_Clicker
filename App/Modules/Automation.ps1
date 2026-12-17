@@ -60,6 +60,7 @@ function Test-AcPlanIsInfinite {
 }
 
 function Get-AcPlanErrors {
+    <# Devuelve siempre un arreglo (vacio si el plan es valido). Llamar como @(Get-AcPlanErrors $plan). #>
     param([Parameter(Mandatory)]$Plan)
     return @([ACv3.ClickEngine]::Validate($Plan))
 }
@@ -69,7 +70,7 @@ function Start-AcAutomation {
     param([Parameter(Mandatory)]$Plan, [string]$Mode = 'GUI')
     $engine = Get-AcEngine
     if ($engine.IsBusy) { throw 'Ya hay una automatizacion en curso.' }
-    $errors = Get-AcPlanErrors $Plan
+    $errors = @(Get-AcPlanErrors $Plan)
     if ($errors.Count -gt 0) { throw ($errors -join ' ') }
     $script:AcSessionMode = $Mode
     $script:AcSessionRecorded = $false

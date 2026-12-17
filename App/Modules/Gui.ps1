@@ -519,7 +519,7 @@ function Start-AcGuiRun {
     if ($errors.Count -gt 0) { throw ($errors -join ' ') }
     Save-AcCurrentProfile
     $plan = New-AcEnginePlan -ProfileObject (Get-AcCurrentProfile) -DryRun:$DryRun
-    $planErrors = Get-AcPlanErrors $plan
+    $planErrors = @(Get-AcPlanErrors $plan)
     if ($planErrors.Count -gt 0) { throw ($planErrors -join [Environment]::NewLine) }
     $cfg = Get-AcConfig
     if ((Test-AcPlanIsInfinite $plan) -and $cfg.ConfirmInfinite) {

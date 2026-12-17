@@ -100,7 +100,7 @@ function Invoke-AcCliRun {
     <# Ejecuta el plan mostrando el estado en vivo. Devuelve el registro de sesion. #>
     param([Parameter(Mandatory)]$Plan, [switch]$AssumeYes)
     $cfg = Get-AcConfig
-    $errors = Get-AcPlanErrors $Plan
+    $errors = @(Get-AcPlanErrors $Plan)
     if ($errors.Count -gt 0) {
         Write-Host ('  No se puede iniciar: ' + ($errors -join ' ')) -ForegroundColor Red
         return $null
