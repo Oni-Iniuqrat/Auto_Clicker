@@ -28,6 +28,7 @@
 - [Funciones](#funciones)
 - [Arquitectura y capas de seguridad](#arquitectura-y-capas-de-seguridad)
 - [Estructura del repositorio](#estructura-del-repositorio)
+- [Capturas](#capturas)
 - [Estado de validación](#estado-de-validación)
 - [Documentación](#documentación)
 - [Historia del proyecto](#historia-del-proyecto)
@@ -142,23 +143,33 @@ Auto_Clicker/
 └── .github/workflows/      CI en Windows, Ubuntu (Xvfb) y macOS + seguridad
 ```
 
+## Capturas
+
+| Windows (WPF) — editor de puntos y mapa | Windows — simulación en curso |
+|---|---|
+| ![Windows puntos](docs/img/windows-puntos.jpg) | ![Windows ejecución](docs/img/windows-ejecucion.jpg) |
+| **Windows — tema claro** | **Linux (Tk) — editor de puntos** |
+| ![Windows tema claro](docs/img/windows-tema-claro.jpg) | ![Linux Tk](docs/img/linux-tk-puntos.jpg) |
+
+Las capturas de Windows las genera la CI en `windows-latest` con la ventana WPF real (`App/tests/Gui-Smoke.ps1`).
+
 ## Estado de validación
 
-Probado **de verdad** durante el desarrollo de la v3.0 (diciembre de 2026):
+Resultados **ejecutados de verdad** (diciembre de 2026):
 
-| Área | Resultado |
-|---|---|
-| Núcleo Python (Linux): 30 pruebas unitarias y de integración | ✅ correctas |
-| Clics reales con XTest bajo Xvfb: el motor hace 3 clics y un botón Tk los recibe | ✅ |
-| GUI Tk abierta bajo Xvfb (todas las pestañas, simulación en curso, tema claro) | ✅ revisada con capturas |
-| Módulos PowerShell: sintaxis, funciones referenciadas, XAML y lógica (perfiles, validación, configuración, CSV) en PowerShell 7 / Linux | ✅ 21 pruebas |
-| Motor C# compilado en modo **C# 5** (el compilador de Windows PowerShell 5.1) | ✅ |
-| PSScriptAnalyzer | ✅ solo avisos menores revisados |
-| Capa de seguridad sobre el propio repositorio | ✅ conforme |
+| Sistema | Qué se ejecutó | Resultado |
+|---|---|---|
+| **Windows** (CI `windows-latest`, Windows PowerShell 5.1.26100) | 30 pruebas: estáticas, lógica, motor C# compilado por PS 5.1, DPI Per-Monitor-V2, simulación de 5 ciclos a 100 ms (**405 ms medidos, ideal 400**), pausa, parada, punto de entrada `AutoClicker.ps1` y **clic real con SendInput: 3 enviados / 3 recibidos por un botón** | ✅ |
+| Windows | GUI WPF real: pestañas, puntos, mapa, simulación lanzada desde la interfaz, tema claro (capturas arriba) | ✅ |
+| Windows | Aislamiento (solo escribe en su carpeta, sin inicio automático), conexiones en ejecución (**ninguna**), paquete `.zip` con manifiesto verificado | ✅ |
+| Windows | Las mismas pruebas en PowerShell 7 · PSScriptAnalyzer sin errores | ✅ |
+| **Linux** (CI Ubuntu 22.04, Python 3.8 y 3.12; y entorno de desarrollo) | 28 pruebas del núcleo + **clics reales XTest bajo Xvfb (3/3 recibidos por un botón Tk)**, GUI Tk revisada con capturas | ✅ |
+| Linux | `.deb` instalado y ejecutado; `.tar.gz` portable con detección de manipulación (integridad) | ✅ |
+| Seguridad | Capas 1–5 sobre el repositorio y los paquetes (`Security/run_all.py --build`) | ✅ conforme |
+| **macOS** | Trabajo de CI definido (pruebas del núcleo + backend CoreGraphics + `.app`) | ⏳ pendiente de ejecución en `macos-latest` |
 
-**Pendiente de confirmar en equipos reales:** la GUI WPF, SendInput y el multimonitor en Windows, y CoreGraphics en macOS.
-Se ejecutan en GitHub Actions (`windows-latest`, `macos-latest`) y en la [lista de pruebas manuales](docs/TESTING.md).
-Mientras esas pruebas no se hayan ejecutado en su equipo, no las dé por superadas.
+**Aún sin confirmar en equipos físicos:** varios monitores reales con escalas distintas (Windows/macOS) y CoreGraphics en macOS.
+Use la [lista de pruebas manuales](docs/TESTING.md) y no las dé por superadas hasta ejecutarlas en su equipo.
 
 ## Documentación
 

@@ -13,17 +13,35 @@
 La CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)) ejecuta todo lo anterior en `windows-latest` (Windows
 PowerShell 5.1 real), `ubuntu-latest` (con Xvfb) y `macos-latest`, y construye los paquetes de distribución.
 
-### Resultados del desarrollo (diciembre de 2026)
+### Resultados obtenidos (diciembre de 2026)
 
-Ejecutado realmente en el entorno de desarrollo (Linux):
+**Windows — CI `windows-latest`, Windows PowerShell 5.1.26100 (sesión interactiva, 1 monitor 1024×768):**
 
-- Python: 28 pruebas correctas + 2 pruebas X11 reales bajo Xvfb correctas.
-- PowerShell 7.4 en Linux: 21 pruebas estáticas y de lógica correctas; las pruebas del motor nativo quedan omitidas fuera de Windows.
-- `Engine.cs` compilado con `-langversion:5`.
-- GUI Tk revisada con capturas bajo Xvfb.
+- `Run-Tests.ps1`: **30/30 correctas** (PowerShell 7: 29 correctas + 1 omitida a propósito).
+- DPI del proceso: Per-Monitor-V2.
+- Simulación de 5 ciclos a 100 ms: 405,3–405,6 ms de tiempo activo (ideal 400 ms).
+- Clic real con `SendInput` sobre un botón WinForms propio: 3 enviados, 3 recibidos.
+- Punto de entrada `AutoClicker.ps1` en proceso hijo (`list-profiles`, `add-point`, `simulate`, exigencia de `-Yes`).
+- `Gui-Smoke.ps1`: ventana WPF real, 5 pestañas, puntos, mapa, simulación lanzada desde la interfaz (4/4 ciclos),
+  estadísticas, tema claro; capturas en `docs/img/`.
+- `Test-Isolation.ps1` conforme · `Watch-Connections.ps1`: ninguna conexión en 15 s · paquete `.zip` con manifiesto
+  verificado (22 archivos) · PSScriptAnalyzer sin errores.
 
-**No ejecutado aún en equipos físicos:** GUI WPF, SendInput y multimonitor reales en Windows; CoreGraphics en macOS. Use la
-lista siguiente y la CI para confirmarlos.
+Durante este proceso la CI de Windows detectó y permitió corregir tres errores que no aparecían fuera de Windows: un objeto
+extra emitido por la inicialización, `.Count` sobre `$null` en modo estricto de PS 5.1 y los recursos de tema de WPF
+asignados como `PSObject`.
+
+**Linux — CI Ubuntu 22.04 (Python 3.8 y 3.12) y entorno de desarrollo:**
+
+- 28 pruebas del núcleo + 2 pruebas X11 reales bajo Xvfb (clics recibidos por un botón Tk: 3/3).
+- `.deb` instalado con `apt`/`dpkg` y ejecutado; `.tar.gz` portable con detección de un archivo manipulado.
+- GUI Tk revisada con capturas · pyflakes y shellcheck sin avisos · `Security/run_all.py --build` conforme.
+
+**macOS:** el trabajo de CI está definido (pruebas del núcleo, backend CoreGraphics, `.app` con firma ad-hoc) y queda
+pendiente de que GitHub asigne un ejecutor `macos-latest`. Hasta ver su resultado, considere macOS **no validado**.
+
+**Pendiente en equipos físicos:** varios monitores con distinta escala (Windows y macOS), Wayland con `ydotool`, permisos
+de Accesibilidad en macOS. Use la lista siguiente.
 
 ## 2. Lista de pruebas manuales recomendadas
 
