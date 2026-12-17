@@ -19,6 +19,8 @@ $problems = New-Object System.Collections.Generic.List[string]
 $root = (Resolve-Path -LiteralPath $AppPath).Path
 $tmp = Join-Path $env:TEMP ('acv3-iso-' + [guid]::NewGuid().ToString('N').Substring(0, 6))
 Copy-Item -LiteralPath $root -Destination $tmp -Recurse
+# Ruta larga real (TEMP puede venir en formato corto 8.3 y no coincidir con FullName)
+$tmp = (Get-Item -LiteralPath $tmp).FullName
 Remove-Item -LiteralPath (Join-Path $tmp 'config.json') -ErrorAction SilentlyContinue
 Get-ChildItem (Join-Path $tmp 'Profiles') -Filter *.json -ErrorAction SilentlyContinue | Remove-Item
 $before = @(Get-ChildItem -LiteralPath $tmp -Recurse | ForEach-Object { $_.FullName.Substring($tmp.Length) })

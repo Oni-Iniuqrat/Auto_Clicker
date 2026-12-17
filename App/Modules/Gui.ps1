@@ -627,6 +627,20 @@ function Register-AcGuiEvents {
             $script:AcLoadingUi = $true
             try { $script:ui.IntervalPresetCombo.SelectedItem = 'Personalizado' } finally { $script:AcLoadingUi = $false }
         })
+    # Al elegir un intervalo predefinido se muestra su valor en el cuadro personalizado.
+    $ui.IntervalPresetCombo.Add_SelectionChanged({
+            if ($script:AcLoadingUi) { return }
+            $sel = [string]$script:ui.IntervalPresetCombo.SelectedItem
+            if ($sel -and $sel -ne 'Personalizado') {
+                $script:AcLoadingUi = $true
+                try {
+                    $ms = [int]$script:AcIntervalPresets[$sel]
+                    if ($ms -ge 1000) { $script:ui.IntervalUnitCombo.SelectedItem = 's'; $script:ui.IntervalCustomBox.Text = ($ms / 1000.0).ToString('0.###', [Globalization.CultureInfo]::InvariantCulture) }
+                    else { $script:ui.IntervalUnitCombo.SelectedItem = 'ms'; $script:ui.IntervalCustomBox.Text = [string]$ms }
+                }
+                finally { $script:AcLoadingUi = $false }
+            }
+        })
     foreach ($n in 'IntervalPresetCombo', 'IntervalUnitCombo', 'ButtonCombo', 'TimingModeCombo') {
         $ui[$n].Add_SelectionChanged({ Invoke-AcUi { Save-AcUiProfile } })
     }

@@ -182,7 +182,7 @@ class MainWindow:
         ttk.Label(c1, text="Intervalo entre clics", style="Section.TLabel").pack(anchor="w", pady=(0, 6))
         self.preset_combo = ttk.Combobox(c1, state="readonly", values=list(INTERVAL_PRESETS) + ["Personalizado"])
         self.preset_combo.pack(fill="x")
-        self.preset_combo.bind("<<ComboboxSelected>>", lambda _e: self.autosave())
+        self.preset_combo.bind("<<ComboboxSelected>>", lambda _e: (self.sync_preset(), self.autosave()))
         row = ttk.Frame(c1)
         row.pack(fill="x", pady=4)
         ce = self.entry(row, "interval_custom")
@@ -224,6 +224,18 @@ class MainWindow:
         self.validation_lbl.pack(anchor="w", pady=(12, 0))
         self.saved_lbl = ttk.Label(c2, text="", style="Muted.TLabel")
         self.saved_lbl.pack(anchor="w")
+
+    def sync_preset(self):
+        """Muestra en el cuadro personalizado el valor del intervalo predefinido elegido."""
+        sel = self.preset_combo.get()
+        if sel in INTERVAL_PRESETS:
+            ms = INTERVAL_PRESETS[sel]
+            if ms >= 1000:
+                self.unit_combo.set("s")
+                self.vars["interval_custom"].set(("%.3f" % (ms / 1000.0)).rstrip("0").rstrip("."))
+            else:
+                self.unit_combo.set("ms")
+                self.vars["interval_custom"].set(str(ms))
 
     def _labeled(self, parent, label, key):
         row = ttk.Frame(parent)

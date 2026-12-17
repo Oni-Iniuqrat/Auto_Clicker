@@ -106,7 +106,7 @@ function Get-AcEngineSnapshot {
     $e = Get-AcEngine
     $plan = $e.Plan
     $stateNames = @{
-        Idle = 'Inactivo'; Waiting = 'Espera inicial'; Running = 'En ejecucion'; Paused = 'Pausado'
+        Idle = 'Inactivo'; Waiting = 'Espera inicial'; Running = 'En ejecución'; Paused = 'Pausado'
         Stopping = 'Deteniendo'; Finished = 'Finalizado'; Error = 'Error'
     }
     $state = [string]$e.State
