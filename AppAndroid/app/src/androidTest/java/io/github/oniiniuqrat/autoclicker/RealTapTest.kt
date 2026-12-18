@@ -14,13 +14,16 @@ import org.junit.runner.RunWith
 /** Prueba de extremo a extremo en emulador: el servicio real envía 3 toques y un botón los recibe. */
 @RunWith(AndroidJUnit4::class)
 class RealTapTest {
-    private fun shell(cmd: String) =
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd).close()
+    /** Ejecuta un comando de shell y espera a que termine (hay que leer su salida completa). */
+    private fun shell(cmd: String): String {
+        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes().decodeToString() }
+    }
 
     @Test fun serviceTapsRealButton() {
         val pkg = "io.github.oniiniuqrat.autoclicker"
-        shell("settings put secure enabled_accessibility_services $pkg/$pkg.ClickService")
         shell("settings put secure accessibility_enabled 1")
+        shell("settings put secure enabled_accessibility_services $pkg/$pkg.ClickService")
         var waited = 0
         while (ClickService.instance == null && waited < 20_000) { Thread.sleep(250); waited += 250 }
         val svc = ClickService.instance
