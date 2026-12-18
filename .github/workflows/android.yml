@@ -1,0 +1,104 @@
+# AutoClicker Secure Portable - Android (AppAndroid)
+# Compila, prueba (unitarias + emulador con toques reales), verifica permisos y firma.
+# Firma: si existen los secretos AC_KEYSTORE_B64 / AC_KEYSTORE_PASSWORD / AC_KEY_ALIAS / AC_KEY_PASSWORD
+# se usa la clave DEFINITIVA del usuario; si no, una clave de PRUEBA temporal que se descarta.
+name: Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["AppAndroid/**", "Security/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["AppAndroid/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Compilar, pruebas unitarias, lint, permisos y firma
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
+
+      - name: Clave de firma (definitiva si hay secretos; si no, de prueba temporal)
+        env:
+          KS_B64: ${{ secrets.AC_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.AC_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.AC_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.AC_KEY_PASSWORD }}
+        run: |
+          KS="$RUNNER_TEMP/release.jks"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"
+            echo "AC_SIGNING=definitiva" >> "$GITHUB_ENV"
+            { echo "AC_KEYSTORE_PASSWORD=$KS_PASS"; echo "AC_KEY_ALIAS=$KS_ALIAS"; echo "AC_KEY_PASSWORD=$KEY_PASS"; } >> "$GITHUB_ENV"
+          else
+            PASS="$(openssl rand -hex 24)"
+            echo "::add-mask::$PASS"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$PASS" -keypass "$PASS" -alias prueba \
+              -keyalg RSA -keysize 4096 -validity 30 -dname "CN=AutoClicker Secure PRUEBA" -noprompt
+            echo "AC_SIGNING=prueba" >> "$GITHUB_ENV"
+            { echo "AC_KEYSTORE_PASSWORD=$PASS"; echo "AC_KEY_ALIAS=prueba"; echo "AC_KEY_PASSWORD=$PASS"; } >> "$GITHUB_ENV"
+          fi
+          echo "AC_KEYSTORE_PATH=$KS" >> "$GITHUB_ENV"
+
+      - name: Compilar y probar
+        working-directory: AppAndroid
+        run: gradle --no-daemon testDebugUnitTest lintRelease assembleRelease
+
+      - name: Verificar permisos del APK (Capa 2/3)
+        run: |
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          APK=AppAndroid/app/build/outputs/apk/release/app-release.apk
+          "$AAPT2" dump permissions "$APK" | python3 Security/privacy/check_apk_permissions.py
+
+      - name: Verificar firma y calcular SHA-256 (Capa 1)
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          APK=AppAndroid/app/build/outputs/apk/release/app-release.apk
+          OUT="AutoClicker-Secure-3.0.0-Android-${AC_SIGNING}.apk"
+          cp "$APK" "$OUT"
+          "$APKSIGNER" verify --verbose --print-certs "$OUT"
+          sha256sum "$OUT" | tee "$OUT.sha256"
+          rm -f "$AC_KEYSTORE_PATH"
+
+      - name: Capas 2 y 3 sobre el código
+        run: |
+          python3 Security/privacy/scan_secrets.py . --allow Security/privacy/scan_secrets.py
+          python3 Security/network/audit_connections.py .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoClicker-Android
+          path: |
+            AutoClicker-Secure-*-Android-*.apk
+            AutoClicker-Secure-*-Android-*.apk.sha256
+
+  emulator:
+    name: Emulador (toques reales con el servicio de accesibilidad)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Prueba instrumentada (Android 13, API 33)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: cd AppAndroid && gradle --no-daemon connectedDebugAndroidTest

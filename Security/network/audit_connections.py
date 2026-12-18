@@ -25,8 +25,8 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_SCOPES = ["App", os.path.join("Core-Py", "autoclicker"), "AppDeb", "AppMac"]
-CODE_EXT = {".ps1", ".psm1", ".cs", ".py", ".sh", ".bat", ".cmd", ".command", ".xaml"}
+APP_SCOPES = ["App", os.path.join("Core-Py", "autoclicker"), "AppDeb", "AppMac", os.path.join("AppAndroid", "app", "src", "main")]
+CODE_EXT = {".ps1", ".psm1", ".cs", ".py", ".sh", ".bat", ".cmd", ".command", ".xaml", ".kt", ".java", ".xml"}
 
 NET_APIS = {
     "PowerShell": [r"\bInvoke-WebRequest\b", r"\bInvoke-RestMethod\b", r"\biwr\b", r"\birm\b", r"Net\.WebClient",
@@ -35,6 +35,8 @@ NET_APIS = {
            r"\bSocket\s*\("],
     "Python": [r"^\s*import\s+(socket|urllib|http\.client|requests|httpx|aiohttp|ftplib|smtplib|websocket)",
                r"^\s*from\s+(socket|urllib|http|requests|httpx|aiohttp|ftplib|smtplib)\b"],
+    "Kotlin/Java": [r"\bjava\.net\.", r"\bHttpURLConnection\b", r"\bokhttp3?\b", r"\bretrofit2?\b", r"\bjavax\.net\.",
+                    r"android\.permission\.INTERNET", r"\bWebView\b"],
     "Shell": [r"\bcurl\s", r"\bwget\s", r"\bnc\s", r"\bssh\s", r"\bscp\s", r"\bInvoke-Expression\b.*http"],
 }
 URL_RX = re.compile(r"\b(?:https?|wss?|ftp)://([A-Za-z0-9.\-]+(?::\d+)?)[^\s\"'<>)]*")

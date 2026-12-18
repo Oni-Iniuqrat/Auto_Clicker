@@ -1,0 +1,47 @@
+package io.github.oniiniuqrat.autoclicker
+
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import io.github.oniiniuqrat.autoclicker.core.EnginePlan
+import io.github.oniiniuqrat.autoclicker.core.Point
+import io.github.oniiniuqrat.autoclicker.core.TapType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Prueba de extremo a extremo en emulador: el servicio real envía 3 toques y un botón los recibe. */
+@RunWith(AndroidJUnit4::class)
+class RealTapTest {
+    private fun shell(cmd: String) =
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd).close()
+
+    @Test fun serviceTapsRealButton() {
+        val pkg = "io.github.oniiniuqrat.autoclicker"
+        shell("settings put secure enabled_accessibility_services $pkg/$pkg.ClickService")
+        shell("settings put secure accessibility_enabled 1")
+        var waited = 0
+        while (ClickService.instance == null && waited < 20_000) { Thread.sleep(250); waited += 250 }
+        val svc = ClickService.instance
+        assertNotNull("El servicio de accesibilidad no se conectó", svc)
+
+        ActivityScenario.launch(TapTargetActivity::class.java).use { sc ->
+            Thread.sleep(1500)
+            var cx = 0; var cy = 0
+            var act: TapTargetActivity? = null
+            sc.onActivity { a ->
+                act = a
+                val loc = IntArray(2); a.target.getLocationOnScreen(loc)
+                cx = loc[0] + a.target.width / 2; cy = loc[1] + a.target.height / 2
+            }
+            val plan = EnginePlan(listOf(Point("Boton", cx, cy, order = 1)), 300, 0, TapType.SINGLE, 80, 600,
+                3, 0, 0, 0, false, 1_000_000)
+            svc!!.engine.start(plan)
+            svc.engine.join(15_000)
+            Thread.sleep(800)
+            assertEquals("Motivo: ${svc.engine.endReason}", 3L, svc.engine.clicks.get())
+            assertEquals("Toques recibidos por el botón", 3, act!!.taps.get())
+        }
+    }
+}

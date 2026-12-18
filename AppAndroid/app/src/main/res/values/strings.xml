@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AutoClicker Secure</string>
+    <string name="service_name">AutoClicker Secure</string>
+    <string name="service_description">Permite que AutoClicker Secure toque la pantalla en los puntos que usted configure y muestre un panel flotante para pausar o detener. No lee el contenido de la pantalla ni recopila datos, y no tiene acceso a Internet.</string>
+</resources>
