@@ -16,7 +16,8 @@ import org.junit.runner.RunWith
 class RealTapTest {
     /** Ejecuta un comando de shell y espera a que termine (hay que leer su salida completa). */
     private fun shell(cmd: String): String {
-        val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+        val pfd = InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).executeShellCommand(cmd)
         return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes().decodeToString() }
     }
 
@@ -27,7 +28,9 @@ class RealTapTest {
         var waited = 0
         while (ClickService.instance == null && waited < 20_000) { Thread.sleep(250); waited += 250 }
         val svc = ClickService.instance
-        assertNotNull("El servicio de accesibilidad no se conectó", svc)
+        assertNotNull("El servicio de accesibilidad no se conectó. Ajuste: " +
+            shell("settings get secure enabled_accessibility_services") + " | " +
+            shell("dumpsys accessibility").lines().filter { "ClickService" in it || "Enabled services" in it || "Bound services" in it }.take(6), svc)
 
         ActivityScenario.launch(TapTargetActivity::class.java).use { sc ->
             Thread.sleep(1500)
