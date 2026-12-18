@@ -1,0 +1,26 @@
+# Plantilla para fdroiddata (gitlab.com/fdroid/fdroiddata → metadata/io.github.oniiniuqrat.autoclicker.yml)
+# Revise los campos con el commit/etiqueta real antes de abrir la merge request.
+Categories:
+  - System
+License: MIT
+AuthorName: Oni-Iniuqrat
+SourceCode: https://github.com/Oni-Iniuqrat/Auto_Clicker
+IssueTracker: https://github.com/Oni-Iniuqrat/Auto_Clicker/issues
+
+AutoName: AutoClicker Secure
+
+RepoType: git
+Repo: https://github.com/Oni-Iniuqrat/Auto_Clicker.git
+
+Builds:
+  - versionName: 3.0.0
+    versionCode: 300
+    commit: v3.0.0
+    subdir: AppAndroid/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 3.0.0
+CurrentVersionCode: 300

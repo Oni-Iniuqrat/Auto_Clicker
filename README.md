@@ -52,6 +52,7 @@ mantenimiento**. La aplicación no se instala como servicio, no se inicia sola c
 | [`App/`](App/) | Windows 10/11 (x64/x86) | PowerShell 5.1 + motor C# (Add-Type) + WPF | WPF | Menú numérico + comandos | `.zip` portable |
 | [`AppDeb/`](AppDeb/) | Linux (Debian/Ubuntu y derivadas) | Python 3.8+ (stdlib) + ctypes XTest | Tk | Menú numérico + comandos | `.tar.gz` portable, `.deb` |
 | [`AppMac/`](AppMac/) | macOS 10.13+ (Intel y Apple Silicon) | Python 3.8+ (stdlib) + ctypes CoreGraphics | Tk | Menú numérico + comandos | `.app`, `.zip` portable |
+| [`AppAndroid/`](AppAndroid/) | Android 8.0–16 (MIUI/HyperOS incluidos) | Kotlin, servicio de accesibilidad, sin dependencias ni permisos | Pantalla principal + botón flotante | — (control por botón flotante y tecla de volumen) | `.apk` firmado; ficha para F‑Droid |
 
 `AppDeb` y `AppMac` comparten el núcleo [`Core-Py/`](Core-Py/). Las tres versiones usan el **mismo formato de perfil**
 ([`shared/profile.schema.json`](shared/profile.schema.json)), por lo que un perfil se puede exportar en un sistema e importar en otro
@@ -137,6 +138,7 @@ Auto_Clicker/
 │                           validation, backends/{x11, macos, ydotool, dummy}) + tests/
 ├── AppDeb/                 Linux: autoclicker.sh, build.sh, packaging/ (.desktop, control)
 ├── AppMac/                 macOS: AutoClicker.command, build.sh, packaging/ (Info.plist, launcher)
+├── AppAndroid/             Android: app Kotlin (Gradle), pruebas, fastlane/ (F-Droid), manual en README
 ├── Security/               Capa de seguridad: integrity/ privacy/ network/ isolation/ distribution/
 ├── shared/                 profile.schema.json, perfiles de ejemplo, icono
 ├── docs/                   Arquitectura, guía de uso, pruebas, historia, prompt maestro
@@ -169,6 +171,8 @@ Resultados **ejecutados de verdad** (diciembre de 2026):
 | **Windows** (equipo físico del usuario, dic-2026) | Lista de pruebas manuales de `docs/TESTING.md` | ✅ sin problemas |
 | **macOS** (equipo físico del usuario, dic-2026) | Lista de pruebas manuales de `docs/TESTING.md` | ✅ sin problemas |
 | **Debian** (equipo físico) | Lista de pruebas manuales | ⏳ pendiente (reparación del sistema operativo) |
+| **Android** (CI: emulador Android 13) | Pruebas unitarias del motor; lint; **0 permisos declarados**; APK firmado v2/v3; servicio de accesibilidad real: **3 toques enviados / 3 recibidos** por un botón | ✅ |
+| **Android** (equipo físico, MIUI 14) | Lista A1–A9 de [AppAndroid/README.md](AppAndroid/README.md#6-pruebas-de-campo-recomendadas-android) | ⏳ pendiente (pruebas de campo del usuario) |
 
 **Aún sin confirmar en equipo físico:** Debian/Linux (pendiente de reparar el sistema operativo).
 Use la [lista de pruebas manuales](docs/TESTING.md) y no las dé por superadas hasta ejecutarlas en su equipo.

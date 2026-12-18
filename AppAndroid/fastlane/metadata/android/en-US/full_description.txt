@@ -1,0 +1,15 @@
+AutoClicker Secure performs automatic taps on the screen points you choose, with precise timing in milliseconds.
+
+Features:
+• Multiple points: capture by tapping the screen, edit, reorder, enable/disable and test without tapping.
+• Single, double and long taps; interval, initial delay, cycles, tap count, maximum duration and pause between cycles.
+• Fixed-rate mode without accumulated drift.
+• Semi-transparent, draggable floating button with a menu to pause, stop or emergency stop.
+• Optional volume-key control while running (a normal press still lowers the volume).
+• Keeps the screen on while the panel is visible.
+• JSON profiles compatible with the Windows, Linux and macOS versions.
+
+Privacy and security:
+• No permissions: no Internet, storage, location, camera or notifications.
+• Uses the accessibility service only to tap the screen and show the panel; it does not read other apps' content.
+• No ads, trackers or data collection. Open source (MIT).

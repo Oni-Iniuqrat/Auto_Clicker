@@ -1,0 +1,1 @@
+First Android release: points, single/double/long taps, JSON profiles, floating button, volume-key control and no permissions.

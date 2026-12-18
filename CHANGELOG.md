@@ -2,6 +2,13 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); versiones según [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+- **AppAndroid**: versión Android 8.0–16 en Kotlin sin dependencias ni permisos (`<uses-permission>`): servicio de
+  accesibilidad, toques sencillo/doble/largo, tiempos en ms, botón flotante con menú, control por tecla de volumen, pantalla
+  encendida, perfiles JSON compatibles, CI con emulador (toques reales), firma de prueba/definitiva y ficha F‑Droid.
+
 ## [3.0.0] - 2026-12-17
 
 ### Añadido

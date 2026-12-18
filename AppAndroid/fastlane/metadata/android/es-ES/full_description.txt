@@ -1,0 +1,15 @@
+AutoClicker Secure realiza toques automáticos en los puntos de la pantalla que usted elija, con tiempos precisos en milisegundos.
+
+Funciones:
+• Puntos múltiples: captura tocando la pantalla, edición, orden, activar/desactivar y prueba sin tocar.
+• Toque sencillo, doble y largo; intervalo, espera inicial, ciclos, cantidad de toques, duración máxima y pausa entre ciclos.
+• Cadencia fija sin acumulación de retrasos.
+• Botón flotante semitransparente y arrastrable con menú para pausar, detener o parada de emergencia.
+• Control opcional con la tecla de volumen mientras se ejecuta (la pulsación normal sigue bajando el volumen).
+• Mantiene la pantalla encendida mientras el panel está visible.
+• Perfiles JSON compatibles con las versiones de Windows, Linux y macOS.
+
+Privacidad y seguridad:
+• Sin permisos: ni Internet, almacenamiento, ubicación, cámara ni notificaciones.
+• Usa el servicio de accesibilidad solo para tocar la pantalla y mostrar el panel; no lee el contenido de otras apps.
+• Sin anuncios, rastreadores ni recopilación de datos. Código abierto (MIT).
