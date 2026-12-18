@@ -166,9 +166,11 @@ Resultados **ejecutados de verdad** (diciembre de 2026):
 | **Linux** (CI Ubuntu 22.04, Python 3.8 y 3.12; y entorno de desarrollo) | 28 pruebas del núcleo + **clics reales XTest bajo Xvfb (3/3 recibidos por un botón Tk)**, GUI Tk revisada con capturas | ✅ |
 | Linux | `.deb` instalado y ejecutado; `.tar.gz` portable con detección de manipulación (integridad) | ✅ |
 | Seguridad | Capas 1–5 sobre el repositorio y los paquetes (`Security/run_all.py --build`) | ✅ conforme |
-| **macOS** | Trabajo de CI definido (pruebas del núcleo + backend CoreGraphics + `.app`) | ⏳ pendiente de ejecución en `macos-latest` |
+| **Windows** (equipo físico del usuario, dic-2026) | Lista de pruebas manuales de `docs/TESTING.md` | ✅ sin problemas |
+| **macOS** (equipo físico del usuario, dic-2026) | Lista de pruebas manuales de `docs/TESTING.md` | ✅ sin problemas |
+| **Debian** (equipo físico) | Lista de pruebas manuales | ⏳ pendiente (reparación del sistema operativo) |
 
-**Aún sin confirmar en equipos físicos:** varios monitores reales con escalas distintas (Windows/macOS) y CoreGraphics en macOS.
+**Aún sin confirmar en equipo físico:** Debian/Linux (pendiente de reparar el sistema operativo).
 Use la [lista de pruebas manuales](docs/TESTING.md) y no las dé por superadas hasta ejecutarlas en su equipo.
 
 ## Documentación

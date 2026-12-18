@@ -40,8 +40,11 @@ asignados como `PSObject`.
 **macOS:** el trabajo de CI está definido (pruebas del núcleo, backend CoreGraphics, `.app` con firma ad-hoc) y queda
 pendiente de que GitHub asigne un ejecutor `macos-latest`. Hasta ver su resultado, considere macOS **no validado**.
 
-**Pendiente en equipos físicos:** varios monitores con distinta escala (Windows y macOS), Wayland con `ydotool`, permisos
-de Accesibilidad en macOS. Use la lista siguiente.
+**Pruebas de campo (equipos físicos del usuario, diciembre de 2026):**
+
+- Windows: lista de pruebas manuales ejecutada, sin problemas.
+- macOS: lista de pruebas manuales ejecutada, sin problemas.
+- Debian: pendiente hasta reparar el sistema operativo del equipo de pruebas.
 
 ## 2. Lista de pruebas manuales recomendadas
 
