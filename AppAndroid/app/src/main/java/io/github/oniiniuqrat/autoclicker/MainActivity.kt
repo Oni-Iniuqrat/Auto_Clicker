@@ -3,6 +3,9 @@ package io.github.oniiniuqrat.autoclicker
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +24,7 @@ import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import io.github.oniiniuqrat.autoclicker.core.EngineState
 import io.github.oniiniuqrat.autoclicker.core.Point
 import io.github.oniiniuqrat.autoclicker.core.Profile
 import io.github.oniiniuqrat.autoclicker.core.Store
@@ -36,6 +40,8 @@ class MainActivity : Activity() {
     private lateinit var profile: Profile
     private val ui = Handler(Looper.getMainLooper())
     private lateinit var col: LinearLayout
+    private lateinit var page: LinearLayout
+    private var accent = Color.parseColor(FloatingPanel.C_GRAY)
     private lateinit var serviceText: TextView
     private lateinit var liveText: TextView
     private lateinit var profileSpinner: Spinner
@@ -51,8 +57,9 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         profile = store.ensureProfiles()
-        col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(32)) }
-        setContentView(ScrollView(this).apply { addView(col) })
+        page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(32)) }
+        col = page
+        setContentView(ScrollView(this).apply { addView(page) })
         buildService(); buildProfile(); buildExecution(); buildPoints(); buildControls(); buildSettings()
         showProfile()
     }
@@ -62,13 +69,29 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ utilidades
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-    private fun section(t: String) = TextView(this).apply { text = t; textSize = 18f; setPadding(0, dp(20), 0, dp(6)) }.also { col.addView(it) }
+    /** Sección desplegable con el color de su función (misma gama que el menú flotante). */
+    private fun section(t: String, color: String, open: Boolean = true) {
+        accent = Color.parseColor(color)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(4), dp(4), dp(4), dp(4)); visibility = if (open) View.VISIBLE else View.GONE }
+        val header = TextView(this).apply {
+            textSize = 17f; setTextColor(Color.WHITE); setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(10).toFloat(); setColor(accent) }
+            fun mark() { text = (if (body.visibility == View.VISIBLE) "▾  " else "▸  ") + t }
+            mark()
+            setOnClickListener { body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE; mark() }
+        }
+        page.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
+        page.addView(body)
+        col = body
+    }
     private fun label(t: String) = TextView(this).apply { text = t }.also { col.addView(it) }
     private fun row(vararg views: View) = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         views.forEach { addView(it, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)) }
     }.also { col.addView(it) }
-    private fun button(t: String, f: () -> Unit) = Button(this).apply { text = t; isAllCaps = false; setOnClickListener { guard(f) } }
+    private fun button(t: String, f: () -> Unit) = Button(this).apply {
+        text = t; isAllCaps = false; setTextColor(Color.WHITE); backgroundTintList = ColorStateList.valueOf(accent); setOnClickListener { guard(f) }
+    }
     private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_LONG).show()
     private fun guard(f: () -> Unit) = try { f() } catch (e: Exception) { AlertDialog.Builder(this).setTitle("AutoClicker").setMessage(e.message).setPositiveButton("Aceptar", null).show() }
     private fun msField(key: String, labelText: String) {
@@ -103,11 +126,14 @@ class MainActivity : Activity() {
            • En Recientes, mantenga pulsada la app y toque el candado.
         4. Control por volumen (con el motor activo): mantener volumen-abajo 1 s = detener; doble pulsación = pausar/reanudar. Una pulsación normal baja el volumen como siempre.
         La app no tiene acceso a Internet ni lee el contenido de la pantalla.
-        """.trimIndent()).setPositiveButton("Entendido", null).show()
+        """.trimIndent()).setPositiveButton("Entendido", null)
+        .setNeutralButton("Abrir información de la app") { _, _ ->
+            startActivity(Intent(SysSettings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", packageName, null)))
+        }.show()
 
     // --------------------------------------------------------------- perfil
     private fun buildProfile() {
-        section("Perfil")
+        section("Perfil", FloatingPanel.C_BLUE)
         profileSpinner = Spinner(this).also { col.addView(it) }
         profileSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
@@ -141,7 +167,7 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ ejecución
     private fun buildExecution() {
-        section("Ejecución (todos los tiempos en milisegundos)")
+        section("Ejecución (tiempos en ms)", FloatingPanel.C_GREEN)
         msField("interval", "Intervalo entre toques (ms, mínimo 10)")
         immediateCheck = CheckBox(this).apply { text = "Iniciar inmediatamente" }.also { col.addView(it) }
         msField("delay", "Espera inicial (ms)")
@@ -195,7 +221,7 @@ class MainActivity : Activity() {
 
     // --------------------------------------------------------------- puntos
     private fun buildPoints() {
-        section("Puntos")
+        section("Puntos", FloatingPanel.C_ORANGE)
         row(button("Capturar tocando la pantalla") { capture() }, button("Agregar manual") { addManual() })
         pointsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { col.addView(it) }
     }
@@ -267,7 +293,7 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------- control
     private fun buildControls() {
-        section("Control")
+        section("Control", FloatingPanel.C_RED)
         liveText = label("")
         row(button("▶ Iniciar") { start(false, false) }, button("Simular") { start(true, false) })
         row(button("Pausar / reanudar") { svc?.engine?.togglePause() }, button("■ Detener") { svc?.engine?.stop("Detenido desde la app") })
@@ -290,13 +316,17 @@ class MainActivity : Activity() {
         if (s == null) { liveText.text = ""; return }
         val e = s.engine
         val rem = e.sessionRemainingMs()
-        liveText.text = "Estado: ${e.state} · Ciclos ${e.cycles.get()} · Toques ${e.clicks.get()} · Transcurrido ${e.activeMs} ms · Restante ${if (rem < 0) "sin límite" else "$rem ms"}" +
+        val st = when (e.state) {
+            EngineState.IDLE -> "Inactivo"; EngineState.WAITING -> "Espera inicial"; EngineState.RUNNING -> "Ejecutando"
+            EngineState.PAUSED -> "En pausa"; EngineState.FINISHED -> "Finalizado"; EngineState.ERROR -> "Error"
+        }
+        liveText.text = "Estado: $st · Ciclos ${e.cycles.get()} · Toques ${e.clicks.get()} · Transcurrido ${e.activeMs} ms · Restante ${if (rem < 0) "sin límite" else "$rem ms"}" +
             if (!e.isBusy && e.endReason.isNotEmpty()) "\nÚltimo fin: ${e.endReason}" else ""
     }
 
     // -------------------------------------------------------- configuración
     private fun buildSettings() {
-        section("Configuración")
+        section("Configuración", FloatingPanel.C_GRAY, open = false)
         val st = store.settings
         label("Opacidad del botón flotante")
         col.addView(SeekBar(this).apply {

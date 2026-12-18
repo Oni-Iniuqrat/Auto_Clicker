@@ -36,9 +36,16 @@ La app tiene el botón **"Guía Android 13 / MIUI"** con estos mismos pasos.
 
 ### Durante la ejecución
 
-- **Botón flotante** (arrastrable, semitransparente): gris = inactivo, azul = espera inicial, verde = ejecutando,
-  naranja = pausado. Al tocarlo se despliega el menú: Iniciar, Simular, Pausar/Reanudar, Detener, Emergencia, Ocultar menú,
-  Abrir AutoClicker. Muestra ciclos, toques, ms hasta el siguiente toque y tiempo restante.
+- **Botón flotante** (arrastrable, semitransparente): inactivo muestra el **icono de la app**; activo cambia de color:
+  azul = espera inicial, verde = ejecutando, naranja = pausado. Al tocarlo **despliega su propio menú** hacia arriba si está
+  en la mitad inferior de la pantalla, o hacia abajo si está en la superior, alineado al lado donde esté el botón. El menú
+  muestra el estado (ciclos, toques, ms hasta el siguiente toque, tiempo restante) y los botones Iniciar (verde), Simular
+  (azul), Pausar/Reanudar (naranja), Detener (rojo), Parada de emergencia (rojo oscuro), Contraer menú y Abrir AutoClicker.
+  Al terminar aparece un aviso con el motivo y el total de ciclos y toques.
+- El escudo pegado al borde de la pantalla es el **acceso directo de accesibilidad de Android**, no el botón de la app. Se puede
+  quitar en Ajustes → Accesibilidad → AutoClicker Secure → Acceso directo.
+- La pantalla principal usa la misma gama de colores: Perfil (azul), Ejecución (verde), Puntos (naranja), Control (rojo) y
+  Configuración (gris). Cada sección se despliega o se contrae tocando su título.
 - **Tecla de volumen** (solo con el motor activo y si está habilitado en Configuración):
   - mantener **volumen‑abajo 1 s** → detener;
   - **doble pulsación** de volumen‑abajo → pausar / reanudar;

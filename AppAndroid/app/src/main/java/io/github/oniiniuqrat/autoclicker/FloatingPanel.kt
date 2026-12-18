@@ -13,84 +13,117 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import io.github.oniiniuqrat.autoclicker.core.EngineState
 import kotlin.math.abs
 
 /**
- * Panel flotante minimalista en la capa de accesibilidad (TYPE_ACCESSIBILITY_OVERLAY):
- * un botón redondo semitransparente y arrastrable que se despliega en un menú
- * (Iniciar, Pausar, Detener, Emergencia, Ocultar, Abrir app). Mantiene la pantalla
- * encendida mientras está visible (si está activado en Configuración).
+ * Botón flotante en la capa de accesibilidad (TYPE_ACCESSIBILITY_OVERLAY). Inactivo muestra el
+ * icono de la app; activo cambia de color según el estado. Al tocarlo despliega su propio menú
+ * (en la misma ventana, no en otra), hacia arriba si el botón está en la mitad inferior de la
+ * pantalla y hacia abajo en caso contrario, alineado al lado donde esté el botón.
+ * Mantiene la pantalla encendida mientras está visible (si está activado en Configuración).
  */
 class FloatingPanel(private val svc: ClickService) {
     private val wm = svc.getSystemService(WindowManager::class.java)
     private val dp = svc.resources.displayMetrics.density
+    private val fabSize = (52 * dp).toInt()
+    private val menuW = (240 * dp).toInt()
     private val root = LinearLayout(svc).apply { orientation = LinearLayout.VERTICAL }
     private val fab = TextView(svc)
+    private val fabOval = GradientDrawable().apply { shape = GradientDrawable.OVAL }
+    private val appIcon = svc.packageManager.getApplicationIcon(svc.packageName)
     private val menu = LinearLayout(svc).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE }
     private val status = TextView(svc)
     private val pauseBtn: Button
     private var confirmUntil = 0L
     private var shown = false
+    private var anchorX = (8 * dp).toInt()
+    private var anchorY = (120 * dp).toInt()
     private val params = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         PixelFormat.TRANSLUCENT,
-    ).apply { gravity = Gravity.TOP or Gravity.START; x = (8 * dp).toInt(); y = (120 * dp).toInt() }
+    ).apply { gravity = Gravity.TOP or Gravity.START }
 
     private val ticker = object : Runnable {
         override fun run() { update(); svc.main.postDelayed(this, 200) }
     }
 
     init {
-        val size = (52 * dp).toInt()
         fab.apply {
-            text = "▶"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#6B7280")) }
-            layoutParams = LinearLayout.LayoutParams(size, size)
+            textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(fabSize, fabSize)
             contentDescription = "AutoClicker: abrir menú"
         }
-        status.apply { setTextColor(Color.WHITE); textSize = 11f; setPadding((6 * dp).toInt(), 0, (6 * dp).toInt(), (4 * dp).toInt()) }
-        menu.background = GradientDrawable().apply { cornerRadius = 12 * dp; setColor(Color.parseColor("#E61E2128")) }
-        menu.setPadding((6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt(), (6 * dp).toInt())
-        menu.addView(status)
+        status.apply {
+            setTextColor(Color.WHITE); textSize = 14f
+            setPadding((8 * dp).toInt(), (4 * dp).toInt(), (8 * dp).toInt(), (6 * dp).toInt())
+            text = "Listo. Toque Iniciar o Simular."
+        }
+        menu.background = GradientDrawable().apply { cornerRadius = 14 * dp; setColor(Color.parseColor("#F01E2128")) }
+        menu.setPadding((8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt())
+        menu.addView(status, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         fun btn(label: String, color: String, action: () -> Unit) = Button(svc).apply {
-            text = label; isAllCaps = false; setTextColor(Color.WHITE); textSize = 13f
-            background = GradientDrawable().apply { cornerRadius = 8 * dp; setColor(Color.parseColor(color)) }
-            layoutParams = LinearLayout.LayoutParams((150 * dp).toInt(), (40 * dp).toInt()).apply { topMargin = (4 * dp).toInt() }
+            text = label; isAllCaps = false; setTextColor(Color.WHITE); textSize = 15f; gravity = Gravity.CENTER_VERTICAL or Gravity.START
+            setPadding((12 * dp).toInt(), 0, (8 * dp).toInt(), 0)
+            background = GradientDrawable().apply { cornerRadius = 10 * dp; setColor(Color.parseColor(color)) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * dp).toInt()).apply { topMargin = (6 * dp).toInt() }
             setOnClickListener { action() }
         }.also { menu.addView(it) }
-        btn("▶ Iniciar", "#2EBD6B") { start(false) }
-        btn("Simular (sin toques)", "#4C8DFF") { start(true) }
-        pauseBtn = btn("❚❚ Pausar", "#D97706") { svc.engine.togglePause() }
-        btn("■ Detener", "#E5484D") { svc.engine.stop("Detenido desde el panel") }
-        btn("⚠ Emergencia", "#991B1B") { svc.engine.emergency() }
-        btn("Ocultar menú", "#3A3F4B") { menu.visibility = View.GONE }
-        btn("Abrir AutoClicker", "#3A3F4B") {
+        btn("▶  Iniciar", C_GREEN) { start(false) }
+        btn("◎  Simular (sin tocar)", C_BLUE) { start(true) }
+        pauseBtn = btn("❚❚  Pausar", C_ORANGE) { svc.engine.togglePause() }
+        btn("■  Detener", C_RED) { svc.engine.stop("Detenido desde el panel") }
+        btn("⚠  Parada de emergencia", C_DARKRED) { svc.engine.emergency() }
+        btn("▾  Contraer menú", C_GRAY) { setExpanded(false) }
+        btn("⤢  Abrir AutoClicker", C_GRAY) {
             svc.startActivity(Intent(svc, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            menu.visibility = View.GONE
+            setExpanded(false)
         }
         root.addView(fab)
-        root.addView(menu)
         enableDrag()
+        paintFab()
     }
+
+    private fun screen(): Pair<Int, Int> = svc.screenSize().let { it.x to it.y }
+
+    /** Coloca el menú encima o debajo del botón y alinea la ventana para que el botón no se mueva. */
+    private fun layout() {
+        val expanded = menu.visibility == View.VISIBLE
+        val (sw, sh) = screen()
+        root.removeAllViews()
+        var h = fabSize
+        var w = fabSize
+        val right = anchorX + fabSize / 2 > sw / 2
+        if (expanded) {
+            menu.measure(View.MeasureSpec.makeMeasureSpec(menuW, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            h += menu.measuredHeight; w = menuW
+        }
+        val up = expanded && anchorY + fabSize / 2 > sh / 2
+        val menuLp = LinearLayout.LayoutParams(menuW, LinearLayout.LayoutParams.WRAP_CONTENT)
+        val fabLp = LinearLayout.LayoutParams(fabSize, fabSize).apply { gravity = if (right) Gravity.END else Gravity.START }
+        if (up) { root.addView(menu, menuLp); root.addView(fab, fabLp) } else { root.addView(fab, fabLp); if (expanded) root.addView(menu, menuLp) }
+        params.x = if (right) anchorX + fabSize - w else anchorX
+        params.y = if (up) anchorY - (h - fabSize) else anchorY
+        if (shown) wm.updateViewLayout(root, params)
+    }
+
+    private fun setExpanded(v: Boolean) { menu.visibility = if (v) View.VISIBLE else View.GONE; layout() }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun enableDrag() {
         var sx = 0f; var sy = 0f; var px = 0; var py = 0; var moved = false
         fab.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; px = params.x; py = params.y; moved = false }
+                MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; px = anchorX; py = anchorY; moved = false }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - sx; val dy = e.rawY - sy
                     if (abs(dx) > 10 * dp || abs(dy) > 10 * dp) moved = true
-                    if (moved) { params.x = px + dx.toInt(); params.y = py + dy.toInt(); if (shown) wm.updateViewLayout(root, params) }
+                    if (moved) { anchorX = px + dx.toInt(); anchorY = py + dy.toInt(); layout() }
                 }
-                MotionEvent.ACTION_UP -> if (!moved) {
-                    menu.visibility = if (menu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                    fab.performClick()
-                }
+                MotionEvent.ACTION_UP -> if (!moved) { setExpanded(menu.visibility != View.VISIBLE); fab.performClick() }
             }
             true
         }
@@ -99,9 +132,9 @@ class FloatingPanel(private val svc: ClickService) {
     private fun start(dry: Boolean) {
         val confirmed = System.currentTimeMillis() < confirmUntil
         when (val r = svc.startActive(dry, confirmed)) {
-            null -> { confirmUntil = 0; menu.visibility = View.GONE }
-            "CONFIRMAR_INFINITO" -> { confirmUntil = System.currentTimeMillis() + 4000; status.text = "Sin límites: pulse otra vez en 4 s para confirmar" }
-            else -> status.text = r
+            null -> { confirmUntil = 0; setExpanded(false) }
+            "CONFIRMAR_INFINITO" -> { confirmUntil = System.currentTimeMillis() + 4000; status.text = "Sin límites: pulse otra vez Iniciar antes de 4 s para confirmar"; layout() }
+            else -> { status.text = r; layout() }
         }
     }
 
@@ -117,6 +150,7 @@ class FloatingPanel(private val svc: ClickService) {
     fun show() {
         if (shown) return
         refreshFlags()
+        layout()
         wm.addView(root, params); shown = true
         svc.main.post(ticker)
     }
@@ -127,25 +161,44 @@ class FloatingPanel(private val svc: ClickService) {
         shown = false
     }
 
+    /** Inactivo: icono de la app. Activo: círculo del color del estado con su símbolo. */
+    private fun paintFab() {
+        val e = svc.engine
+        if (!e.isBusy) { fab.background = appIcon; fab.text = ""; return }
+        fabOval.setColor(Color.parseColor(when (e.state) {
+            EngineState.RUNNING -> C_GREEN; EngineState.WAITING -> C_BLUE; EngineState.PAUSED -> C_ORANGE; else -> C_RED
+        }))
+        fab.background = fabOval
+        fab.text = if (e.isPaused) "❚❚" else "●"
+    }
+
     private var wasBusy = false
     private fun update() {
         val e = svc.engine
-        val color = when (e.state) {
-            EngineState.RUNNING -> "#2EBD6B"; EngineState.WAITING -> "#4C8DFF"
-            EngineState.PAUSED -> "#D97706"; EngineState.ERROR -> "#E5484D"; else -> "#6B7280"
-        }
-        (fab.background as GradientDrawable).setColor(Color.parseColor(color))
-        fab.text = if (e.isBusy) (if (e.isPaused) "❚❚" else "●") else "▶"
-        pauseBtn.text = if (e.isPaused) "▶ Reanudar" else "❚❚ Pausar"
+        paintFab()
+        pauseBtn.text = if (e.isPaused) "▶  Reanudar" else "❚❚  Pausar"
         if (e.isBusy) {
             val rem = e.sessionRemainingMs()
-            status.text = "Ciclos ${e.cycles.get()} · Toques ${e.clicks.get()}\nSiguiente ${e.remainingMs} ms · Restante ${if (rem < 0) "sin límite" else "$rem ms"}"
+            val what = when (e.state) { EngineState.WAITING -> "Espera inicial"; EngineState.PAUSED -> "En pausa"; else -> "Ejecutando" }
+            status.text = "$what\nCiclos ${e.cycles.get()} · Toques ${e.clicks.get()}\nSiguiente toque: ${e.remainingMs} ms\nRestante: ${if (rem < 0) "sin límite" else "$rem ms"}"
             wasBusy = true
         } else if (wasBusy) {
             wasBusy = false
-            status.text = "Fin: ${e.endReason}\nCiclos ${e.cycles.get()} · Toques ${e.clicks.get()}"
+            val msg = "Finalizado: ${e.endReason}\nCiclos ${e.cycles.get()} · Toques ${e.clicks.get()}"
+            status.text = msg
+            Toast.makeText(svc, msg, Toast.LENGTH_LONG).show()
             svc.onEngineFinished()
         }
+        if (menu.visibility == View.VISIBLE) {
+            val h = menu.height
+            menu.measure(View.MeasureSpec.makeMeasureSpec(menuW, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            if (menu.measuredHeight != h) layout()
+        }
+    }
+
+    companion object {
+        const val C_GREEN = "#2EBD6B"; const val C_BLUE = "#4C8DFF"; const val C_ORANGE = "#D97706"
+        const val C_RED = "#E5484D"; const val C_DARKRED = "#991B1B"; const val C_GRAY = "#4B5260"
     }
 
     // ----------------------------------------------------------- captura

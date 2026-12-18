@@ -9,6 +9,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   accesibilidad, toques sencillo/doble/largo, tiempos en ms, botón flotante con menú, control por tecla de volumen, pantalla
   encendida, perfiles JSON compatibles, CI con emulador (toques reales), firma de prueba/definitiva y ficha F‑Droid.
 
+### Cambiado (AppAndroid, tras la primera prueba de campo en Xiaomi)
+- Menú flotante legible (240 dp de ancho, texto de 14–15 sp); antes quedaba recortado al ancho del botón.
+- El botón flotante muestra el icono de la app cuando está inactivo y despliega el menú en la misma ventana, hacia arriba o
+  hacia abajo según su posición en la pantalla.
+- El estado se muestra en español (Espera inicial, Ejecutando, En pausa…), y al terminar aparece un aviso con el motivo.
+- Pantalla principal con secciones desplegables coloreadas con la misma gama que el menú flotante.
+- La guía de configuración incluye el botón "Abrir información de la app" (menú ⋮ → Permitir ajustes restringidos).
+
 ## [3.0.0] - 2026-12-17
 
 ### Añadido
