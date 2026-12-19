@@ -180,6 +180,11 @@ class ClickEngine:
         for p in active:
             if not self.backend.on_any_monitor(p.x, p.y):
                 e.append("El punto '%s' (%d,%d) está fuera de los monitores." % (p.name, p.x, p.y))
+            if p.is_swipe:
+                if not self.backend.on_any_monitor(p.end_x, p.end_y):
+                    e.append("El fin del arrastre de '%s' (%d,%d) está fuera de los monitores." % (p.name, p.end_x, p.end_y))
+                if not 50 <= p.swipe_ms <= 5000:
+                    e.append("Duración de arrastre inválida en '%s' (50 - 5000 ms)." % p.name)
         return e
 
     # -- control ------------------------------------------------------------
@@ -335,7 +340,7 @@ class ClickEngine:
             while not self._limits_reached():
                 pt = self._points[idx]
                 self.current_index, self.current_point, self.phase = idx, pt.name, "Clic"
-                if not self.backend.on_any_monitor(pt.x, pt.y):
+                if not self.backend.on_any_monitor(pt.x, pt.y) or (pt.is_swipe and not self.backend.on_any_monitor(pt.end_x, pt.end_y)):
                     self._log("ERROR", "Punto fuera de los monitores: %s (%d,%d)" % (pt.name, pt.x, pt.y))
                     self.end_reason = "Punto fuera de los monitores"
                     break
@@ -354,9 +359,12 @@ class ClickEngine:
                 else:
                     failures = 0
                     if p.dry_run:
-                        self.clicks += 2 if p.double_click else 1
+                        self.clicks += 1 if pt.is_swipe else (2 if p.double_click else 1)
                     elif not self._stop:
-                        self.clicks += self.backend.click(p.button, p.double_click, p.double_click_gap_ms)
+                        if pt.is_swipe:
+                            self.clicks += self.backend.drag(p.button, pt.x, pt.y, pt.end_x, pt.end_y, pt.swipe_ms)
+                        else:
+                            self.clicks += self.backend.click(p.button, p.double_click, p.double_click_gap_ms)
                 idx += 1
                 if idx >= len(self._points):
                     idx = 0

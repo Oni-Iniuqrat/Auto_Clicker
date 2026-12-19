@@ -248,9 +248,9 @@ class MainWindow:
         self.nb.add(f, text="Puntos")
         top = ttk.Frame(f)
         top.pack(fill="both", expand=True)
-        cols = ("order", "name", "x", "y", "enabled", "delay")
+        cols = ("order", "name", "x", "y", "enabled", "delay", "action")
         self.tree = ttk.Treeview(top, columns=cols, show="headings", selectmode="browse", height=8)
-        for c, t, w in zip(cols, ("#", "Nombre", "X", "Y", "Activo", "Retardo"), (40, 220, 70, 70, 60, 90)):
+        for c, t, w in zip(cols, ("#", "Nombre", "X", "Y", "Activo", "Retardo", "Acción"), (40, 200, 70, 70, 60, 90, 170)):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor="w" if c == "name" else "center", stretch=(c == "name"))
         self.tree.pack(side="left", fill="both", expand=True, padx=(0, 10))
@@ -259,6 +259,12 @@ class MainWindow:
         ed.pack(side="left", fill="y")
         ttk.Label(ed, text="Punto seleccionado", style="CardSection.TLabel").pack(anchor="w", pady=(0, 6))
         for label, key in (("Nombre", "pt_name"), ("X", "pt_x"), ("Y", "pt_y"), ("Retardo propio (ms, vacío = perfil)", "pt_delay")):
+            ttk.Label(ed, text=label, style="CardMuted.TLabel").pack(anchor="w")
+            ttk.Entry(ed, textvariable=self.var(key), width=26).pack(fill="x", pady=(0, 4))
+        ttk.Label(ed, text="Acción", style="CardMuted.TLabel").pack(anchor="w")
+        ttk.Combobox(ed, textvariable=self.var("pt_action"), state="readonly", width=24,
+                     values=("Clic", "Arrastre (pulsar, mover y soltar)")).pack(fill="x", pady=(0, 4))
+        for label, key in (("Fin X (arrastre)", "pt_end_x"), ("Fin Y (arrastre)", "pt_end_y"), ("Duración del arrastre (ms)", "pt_swipe_ms")):
             ttk.Label(ed, text=label, style="CardMuted.TLabel").pack(anchor="w")
             ttk.Entry(ed, textvariable=self.var(key), width=26).pack(fill="x", pady=(0, 4))
         ttk.Checkbutton(ed, text="Activo", variable=self.var("pt_enabled", tk.BooleanVar, True)).pack(anchor="w")
@@ -691,7 +697,8 @@ class MainWindow:
         self.tree.delete(*self.tree.get_children())
         for p in self.app.profile.points:
             self.tree.insert("", "end", iid=p.id, values=(p.order, p.name, p.x, p.y, "Sí" if p.enabled else "No",
-                                                         "(perfil)" if p.delay_ms < 0 else "%d ms" % p.delay_ms),
+                                                         "(perfil)" if p.delay_ms < 0 else "%d ms" % p.delay_ms,
+                                                         p.action_text()),
                              tags=("off",) if not p.enabled else ())
         self.tree.tag_configure("off", foreground=self.colors["muted"] if hasattr(self, "colors") else "gray")
         if select_id and self.tree.exists(select_id):
@@ -711,7 +718,7 @@ class MainWindow:
         p = self.selected_point()
         v = self.vars
         if p is None:
-            for k in ("pt_name", "pt_x", "pt_y", "pt_delay"):
+            for k in ("pt_name", "pt_x", "pt_y", "pt_delay", "pt_action", "pt_end_x", "pt_end_y", "pt_swipe_ms"):
                 v[k].set("")
             self.pt_info.config(text="Seleccione un punto de la lista o del mapa.")
             return
@@ -720,6 +727,10 @@ class MainWindow:
         v["pt_y"].set(str(p.y))
         v["pt_delay"].set("" if p.delay_ms < 0 else str(p.delay_ms))
         v["pt_enabled"].set(p.enabled)
+        v["pt_action"].set("Arrastre (pulsar, mover y soltar)" if p.is_swipe else "Clic")
+        v["pt_end_x"].set(str(p.end_x if p.is_swipe else p.x + 200))
+        v["pt_end_y"].set(str(p.end_y if p.is_swipe else p.y))
+        v["pt_swipe_ms"].set(str(p.swipe_ms))
         self.pt_info.config(text="Ubicación: " + self.app.monitor_label(p.x, p.y))
 
     def need_point(self):
@@ -744,7 +755,14 @@ class MainWindow:
                     raise ValueError
             except ValueError:
                 raise ValueError("Retardo: entero en ms (vacío = usar intervalo del perfil).")
-        self.app.edit_point(p.id, name=v["pt_name"].get(), x=x, y=y, enabled=bool(v["pt_enabled"].get()), delay_ms=delay)
+        swipe = v["pt_action"].get().startswith("Arrastre")
+        kw = {"action": "Swipe" if swipe else "Click"}
+        if swipe:
+            try:
+                kw.update(end_x=int(v["pt_end_x"].get()), end_y=int(v["pt_end_y"].get()), swipe_ms=int(v["pt_swipe_ms"].get()))
+            except ValueError:
+                raise ValueError("Fin X, Fin Y y duración del arrastre deben ser enteros.")
+        self.app.edit_point(p.id, name=v["pt_name"].get(), x=x, y=y, enabled=bool(v["pt_enabled"].get()), delay_ms=delay, **kw)
         self.refresh_points(p.id)
 
     def add_manual(self):

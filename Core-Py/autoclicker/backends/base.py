@@ -72,6 +72,25 @@ class Backend:
         self.release(button)
         return 2
 
+    def drag(self, button: str, x1: int, y1: int, x2: int, y2: int, ms: int) -> int:
+        """Arrastre: pulsa en (x1,y1), se mueve en línea recta hasta (x2,y2) durante ms y suelta.
+        El botón se suelta siempre. Devuelve 1 (cuenta como un clic)."""
+        import time
+        self.move(x1, y1)
+        self.press(button)
+        try:
+            steps = max(2, ms // 10)
+            t0 = time.monotonic()
+            for i in range(1, steps + 1):
+                t = i / steps
+                self.move(x1 + round((x2 - x1) * t), y1 + round((y2 - y1) * t))
+                rest = ms * t / 1000.0 - (time.monotonic() - t0)
+                if rest > 0:
+                    time.sleep(rest)
+        finally:
+            self.release(button)
+        return 1
+
     def release_all(self) -> None:
         for b in ("Left", "Right", "Middle"):
             try:

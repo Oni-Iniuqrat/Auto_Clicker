@@ -35,7 +35,11 @@
           "Y": { "type": "integer", "minimum": -100000, "maximum": 100000 },
           "Enabled": { "type": "boolean", "default": true },
           "Order": { "type": "integer", "minimum": 0 },
-          "DelayMs": { "type": "integer", "minimum": -1, "maximum": 86400000, "default": -1, "description": "-1 = usar IntervalMs del perfil." }
+          "DelayMs": { "type": "integer", "minimum": -1, "maximum": 86400000, "default": -1, "description": "-1 = usar IntervalMs del perfil." },
+          "Action": { "enum": ["Click", "Swipe"], "default": "Click", "description": "Click = clic/toque del perfil. Swipe = arrastre (escritorio: pulsar, mover y soltar) o deslizamiento (Android) desde X,Y hasta EndX,EndY." },
+          "EndX": { "type": "integer", "minimum": -100000, "maximum": 100000, "description": "Fin del arrastre (solo Action = Swipe)." },
+          "EndY": { "type": "integer", "minimum": -100000, "maximum": 100000, "description": "Fin del arrastre (solo Action = Swipe)." },
+          "SwipeMs": { "type": "integer", "minimum": 50, "maximum": 5000, "default": 300, "description": "Duración del arrastre en ms." }
         }
       }
     },

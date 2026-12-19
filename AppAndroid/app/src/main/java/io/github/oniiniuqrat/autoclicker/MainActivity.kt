@@ -244,7 +244,8 @@ class MainActivity : Activity() {
     // --------------------------------------------------------------- puntos
     private fun buildPoints() {
         section("Puntos", FloatingPanel.C_ORANGE)
-        row(button("Capturar tocando la pantalla") { capture() }, button("Agregar manual") { addManual() },
+        row(button("Capturar deslizamiento") { capture(swipe = true) })
+        row(button("Capturar tocando la pantalla") { capture(swipe = false) }, button("Agregar manual") { addManual() },
             button("🗑") {
                 if (profile.points.isEmpty()) return@button
                 confirm("¿Eliminar los ${profile.points.size} puntos del perfil '${profile.name}'?") { profile.points.clear(); store.save(profile); refreshPoints() }
@@ -258,7 +259,9 @@ class MainActivity : Activity() {
         if (profile.points.isEmpty()) { pointsBox.addView(TextView(this).apply { text = "(sin puntos)" }); return }
         for (pt in profile.points) {
             pointsBox.addView(TextView(this).apply {
-                text = "${pt.order}. ${pt.name}  (${pt.x}, ${pt.y})  ${if (pt.enabled) "activo" else "inactivo"}" +
+                text = "${pt.order}. ${pt.name}  (${pt.x}, ${pt.y})" +
+                    (if (pt.isSwipe) "  ${arrow(pt)} (${pt.endX}, ${pt.endY}) ${pt.swipeMs} ms" else "") +
+                    "  ${if (pt.enabled) "activo" else "inactivo"}" +
                     if (pt.delayMs >= 0) "  · ${pt.delayMs} ms" else ""
                 textSize = 16f; setPadding(0, dp(10), 0, dp(10)); alpha = if (pt.enabled) 1f else 0.5f
                 setOnClickListener { editPoint(pt) }
@@ -266,14 +269,26 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun capture() {
+    /** Flecha de la dirección dominante de un deslizamiento. */
+    private fun arrow(pt: Point): String {
+        val dx = pt.endX - pt.x; val dy = pt.endY - pt.y
+        return if (kotlin.math.abs(dx) >= kotlin.math.abs(dy)) (if (dx >= 0) "→" else "←") else (if (dy >= 0) "↓" else "↑")
+    }
+
+    private fun capture(swipe: Boolean) {
         val s = svc ?: throw IllegalStateException("Active primero el servicio de accesibilidad.")
         moveTaskToBack(true)
-        s.startCapture { x, y ->
+        s.startCapture(swipe) { x, y, ex, ey, ms ->
             guard {
-                profile.points += Point(profile.nextPointName(), x, y); profile.renumber(); store.save(profile)
+                val isSwipe = swipe && (kotlin.math.abs(ex - x) > 20 || kotlin.math.abs(ey - y) > 20)
+                profile.points += Point(profile.nextPointName(), x, y).apply {
+                    if (isSwipe) { action = "Swipe"; endX = ex; endY = ey; swipeMs = ms }
+                }
+                profile.renumber(); store.save(profile)
                 startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-                refreshPoints(); toast("Punto guardado: ($x, $y)")
+                refreshPoints()
+                toast(if (isSwipe) "Deslizamiento guardado: ($x, $y) → ($ex, $ey), $ms ms"
+                      else "Punto guardado: ($x, $y)" + if (swipe) " (el movimiento fue muy corto: se guardó como toque)" else "")
             }
         }
     }
@@ -291,13 +306,49 @@ class MainActivity : Activity() {
         }.also { box.addView(TextView(this).apply { text = hint }); box.addView(it) }
         val name = f("Nombre", pt.name, false); val x = f("X (px)", pt.x.toString(), true); val y = f("Y (px)", pt.y.toString(), true)
         val delay = f("Retardo propio en ms (vacío = intervalo del perfil)", if (pt.delayMs < 0) "" else pt.delayMs.toString(), true)
+        box.addView(TextView(this).apply { text = "Acción" })
+        val act = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Toque (tipo del perfil)", "Deslizar"))
+            setSelection(if (pt.isSwipe) 1 else 0)
+        }.also { box.addView(it) }
+        val swipeBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { box.addView(it) }
+        fun g(hint: String, v: String) = EditText(this).apply {
+            this.hint = hint; setText(v); inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
+        }.also { swipeBox.addView(TextView(this).apply { text = hint }); swipeBox.addView(it) }
+        val ex = g("Fin X (px)", (if (pt.isSwipe) pt.endX else pt.x).toString())
+        val ey = g("Fin Y (px)", (if (pt.isSwipe) pt.endY else pt.y - 600).toString())
+        val sms = g("Duración del deslizamiento (ms, 50-5000)", pt.swipeMs.toString())
+        val dist = g("Distancia para las flechas (px)", "600")
+        swipeBox.addView(LinearLayout(this).apply {
+            for ((label, ddx, ddy) in listOf(Triple("↑", 0, -1), Triple("↓", 0, 1), Triple("←", -1, 0), Triple("→", 1, 0))) {
+                addView(Button(this@MainActivity).apply {
+                    text = label; contentDescription = "Dirección $label"
+                    setOnClickListener {
+                        val d = dist.text.toString().toIntOrNull() ?: 600
+                        val sx = x.text.toString().toIntOrNull() ?: pt.x; val sy = y.text.toString().toIntOrNull() ?: pt.y
+                        ex.setText((sx + ddx * d).toString()); ey.setText((sy + ddy * d).toString())
+                    }
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+        })
+        swipeBox.visibility = if (pt.isSwipe) View.VISIBLE else View.GONE
+        act.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { swipeBox.visibility = if (pos == 1) View.VISIBLE else View.GONE }
+            override fun onNothingSelected(p: AdapterView<*>?) = Unit
+        }
         val en = CheckBox(this).apply { text = "Activo"; isChecked = pt.enabled }.also { box.addView(it) }
         val actions = listOf("Duplicar", "Subir", "Bajar", "Probar posición (sin tocar)", "Eliminar")
-        AlertDialog.Builder(this).setTitle("Punto ${pt.order}").setView(box)
+        AlertDialog.Builder(this).setTitle("Punto ${pt.order}").setView(ScrollView(this).apply { addView(box) })
             .setPositiveButton("Guardar") { _, _ -> guard {
                 require(Validation.validName(name.text.toString())) { "Nombre inválido." }
                 pt.name = name.text.toString().trim(); pt.x = x.text.toString().toInt(); pt.y = y.text.toString().toInt()
                 pt.delayMs = if (delay.text.isBlank()) -1 else Validation.parseMs(delay.text.toString(), 0, 86_400_000)?.toInt() ?: throw IllegalArgumentException("Retardo inválido.")
+                if (act.selectedItemPosition == 1) {
+                    val ms = sms.text.toString().toIntOrNull()?.takeIf { it in 50..5000 } ?: throw IllegalArgumentException("Duración del deslizamiento: 50 - 5000 ms.")
+                    val fx = ex.text.toString().toIntOrNull() ?: throw IllegalArgumentException("Fin X inválido.")
+                    val fy = ey.text.toString().toIntOrNull() ?: throw IllegalArgumentException("Fin Y inválido.")
+                    pt.action = "Swipe"; pt.endX = fx; pt.endY = fy; pt.swipeMs = ms
+                } else pt.action = "Click"
                 pt.enabled = en.isChecked; store.save(profile); refreshPoints()
             } }
             .setNeutralButton("Más…") { _, _ ->

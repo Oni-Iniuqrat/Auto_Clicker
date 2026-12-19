@@ -83,16 +83,33 @@ class Point:
     order: int = 0
     delay_ms: int = -1
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    action: str = "Click"   # "Click" o "Swipe" (arrastre: pulsar en x,y, mover a end_x,end_y y soltar)
+    end_x: int = 0
+    end_y: int = 0
+    swipe_ms: int = 300
+
+    @property
+    def is_swipe(self) -> bool:
+        return self.action == "Swipe"
+
+    def action_text(self) -> str:
+        return "Arrastre a (%d,%d) %d ms" % (self.end_x, self.end_y, self.swipe_ms) if self.is_swipe else "Clic"
 
     def to_dict(self) -> dict:
-        return {"Id": self.id, "Name": self.name, "X": self.x, "Y": self.y, "Enabled": self.enabled,
-                "Order": self.order, "DelayMs": self.delay_ms}
+        d = {"Id": self.id, "Name": self.name, "X": self.x, "Y": self.y, "Enabled": self.enabled,
+             "Order": self.order, "DelayMs": self.delay_ms, "Action": self.action}
+        if self.is_swipe:
+            d.update({"EndX": self.end_x, "EndY": self.end_y, "SwipeMs": self.swipe_ms})
+        return d
 
     @staticmethod
     def from_dict(d: dict) -> "Point":
         return Point(name=str(d["Name"]), x=int(d["X"]), y=int(d["Y"]), enabled=bool(d.get("Enabled", True)),
                      order=int(d.get("Order", 0)), delay_ms=int(d.get("DelayMs", -1)),
-                     id=str(d.get("Id") or uuid.uuid4()))
+                     id=str(d.get("Id") or uuid.uuid4()),
+                     action="Swipe" if d.get("Action") == "Swipe" else "Click",
+                     end_x=int(d.get("EndX", d["X"])), end_y=int(d.get("EndY", d["Y"])),
+                     swipe_ms=int(d.get("SwipeMs", 300)))
 
     def clone(self) -> "Point":
         return copy.copy(self)
@@ -429,7 +446,7 @@ class Store:
         disabled = 0
         if self.check_point:
             for pt in p.points:
-                if pt.enabled and not self.check_point(pt.x, pt.y):
+                if pt.enabled and (not self.check_point(pt.x, pt.y) or (pt.is_swipe and not self.check_point(pt.end_x, pt.end_y))):
                     pt.enabled = False
                     disabled += 1
         self.save_profile(p)

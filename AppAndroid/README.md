@@ -28,6 +28,9 @@ La app tiene el botón **"Guía Android 13 / MIUI"** con estos mismos pasos.
 1. Abra la app → **Perfil**: elija *Pruebas* (5 ciclos de 1000 ms) para la primera prueba.
 2. **Puntos → Capturar tocando la pantalla**: la app se oculta; toque el lugar deseado. El toque de captura **no** llega a la
    app de abajo. También puede usar **Agregar manual** (X,Y en píxeles).
+3. **Deslizar**: con **Capturar deslizamiento** deslice el dedo como quiere que se repita; la app guarda el inicio, el fin
+   y la duración. También puede abrir un punto, elegir **Acción → Deslizar** y usar las flechas ↑ ↓ ← → con una distancia
+   en px, o escribir el fin X,Y y la duración (50–5000 ms). En la lista se muestra la flecha, el fin y la duración.
 3. Toque un punto de la lista para editar nombre, coordenadas, retardo propio (ms) o activarlo/desactivarlo. En **Más…**:
    duplicar, subir, bajar, **probar posición** (muestra una cruz roja sin tocar) y eliminar.
 4. **Ejecución** (todo en milisegundos): intervalo, espera inicial o inicio inmediato, tipo de toque (sencillo, doble, largo),

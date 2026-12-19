@@ -16,6 +16,7 @@ import io.github.oniiniuqrat.autoclicker.core.EnginePlan
 import io.github.oniiniuqrat.autoclicker.core.Profile
 import io.github.oniiniuqrat.autoclicker.core.ScreenBounds
 import io.github.oniiniuqrat.autoclicker.core.TapType
+import io.github.oniiniuqrat.autoclicker.core.Swiper
 import io.github.oniiniuqrat.autoclicker.core.Tapper
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -51,9 +52,11 @@ class ClickService : AccessibilityService() {
         }
     }
 
+    private val swiper = Swiper { x1, y1, x2, y2, ms -> gesture(x1, y1, ms.toLong(), x2, y2) }
+
     override fun onServiceConnected() {
         instance = this
-        engine = ClickEngine(tapper, bounds)
+        engine = ClickEngine(tapper, bounds, swiper)
         Repo.store(this).ensureProfiles()
         panel = FloatingPanel(this)                       // se muestra solo al iniciar una ejecución
     }
@@ -86,8 +89,9 @@ class ClickService : AccessibilityService() {
     }
 
     /** Toque bloqueante desde el hilo del motor. false si el sistema lo canceló. */
-    private fun gesture(x: Int, y: Int, durationMs: Long): Boolean {
-        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+    /** Toque (sin fin) o deslizamiento (con toX/toY) mediante dispatchGesture. */
+    private fun gesture(x: Int, y: Int, durationMs: Long, toX: Int? = null, toY: Int? = null): Boolean {
+        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()); if (toX != null && toY != null) lineTo(toX.toFloat(), toY.toFloat()) }
         val g = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, durationMs.coerceAtLeast(1)))
             .build()
@@ -99,7 +103,7 @@ class ClickService : AccessibilityService() {
         }
         // Si el punto cae sobre el botón flotante, la ventana se vuelve transparente al toque.
         val p = panel
-        val through = p != null && p.covers(x, y)
+        val through = p != null && (p.covers(x, y) || (toX != null && toY != null && p.covers(toX, toY)))
         if (through) {
             p!!.ignoreTouchUntil = android.os.SystemClock.uptimeMillis() + PASS_THROUGH_MS + durationMs + 300
             main.post { p.passThrough(true) }; Thread.sleep(PASS_THROUGH_MS)
@@ -146,7 +150,8 @@ class ClickService : AccessibilityService() {
         panel = FloatingPanel(this).also { if (engine.isBusy) it.show() }
     }
 
-    fun startCapture(onPoint: (Int, Int) -> Unit) { panel?.capture(onPoint) }
+    /** Captura un toque o un deslizamiento real: devuelve inicio, fin y duración en ms. */
+    fun startCapture(swipe: Boolean, onGesture: (Int, Int, Int, Int, Int) -> Unit) { panel?.capture(swipe, onGesture) }
 
     fun showMarker(x: Int, y: Int) { panel?.marker(x, y) }
 

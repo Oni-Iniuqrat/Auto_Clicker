@@ -9,6 +9,16 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   accesibilidad, toques sencillo/doble/largo, tiempos en ms, botón flotante con menú, control por tecla de volumen, pantalla
   encendida, perfiles JSON compatibles, CI con emulador (toques reales), firma de prueba/definitiva y ficha F‑Droid.
 
+- **Deslizar / arrastrar** en los cuatro sistemas. Un punto puede ser *Clic* o *Arrastre/Deslizar*: se pulsa en X,Y, se mueve en
+  línea recta hasta EndX,EndY durante SwipeMs (50–5000 ms) y se suelta. En el esquema JSON se añaden los campos opcionales
+  `Action`, `EndX`, `EndY` y `SwipeMs`; los perfiles anteriores siguen siendo válidos.
+  - Android: hay dos formas de crearlo. "Capturar deslizamiento" registra el gesto real con su duración; en el editor se elige
+    Deslizar con flechas ↑ ↓ ← → y una distancia en px, o con un fin X,Y libre.
+  - Windows (SendInput), Linux (XTest / ydotool) y macOS (eventos *Dragged* de CoreGraphics): arrastre con el botón del perfil,
+    configurable en la GUI (Acción, Fin X/Y, Duración) y en el menú CLI (editar punto).
+  - Pruebas nuevas: lógica y JSON en los tres motores; arrastre real en Windows (pulsar en el inicio y soltar en el fin) y bajo
+    Xvfb; deslizamiento real en el emulador Android, que comprueba que una lista se desplaza.
+
 ### Cambiado (AppAndroid, tras la primera prueba de campo en Xiaomi)
 - Menú flotante legible (240 dp de ancho, texto de 14–15 sp); antes quedaba recortado al ancho del botón.
 - El botón flotante muestra el icono de la app cuando está inactivo y despliega el menú en la misma ventana, hacia arriba o

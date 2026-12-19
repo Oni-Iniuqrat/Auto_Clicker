@@ -276,6 +276,7 @@ function Update-AcPointEditor {
     if ($null -eq $pt) {
         $ui.PointNameBox.Text = ''; $ui.PointXBox.Text = ''; $ui.PointYBox.Text = ''; $ui.PointDelayBox.Text = ''
         $ui.PointEnabledCheck.IsChecked = $false; $ui.PointMonitorText.Text = 'Seleccione un punto de la lista o del mapa.'
+        $ui.PointActionCombo.SelectedIndex = 0; $ui.PointEndXBox.Text = ''; $ui.PointEndYBox.Text = ''; $ui.PointSwipeMsBox.Text = '' 
         return
     }
     $ui.PointNameBox.Text = $pt.Name
@@ -283,6 +284,10 @@ function Update-AcPointEditor {
     $ui.PointYBox.Text = [string]$pt.Y
     $ui.PointDelayBox.Text = if ($pt.DelayMs -lt 0) { '' } else { [string]$pt.DelayMs }
     $ui.PointEnabledCheck.IsChecked = $pt.Enabled
+    $ui.PointActionCombo.SelectedIndex = if ($pt.IsSwipe) { 1 } else { 0 }
+    $ui.PointEndXBox.Text = if ($pt.IsSwipe) { [string]$pt.EndX } else { [string]($pt.X + 200) }
+    $ui.PointEndYBox.Text = if ($pt.IsSwipe) { [string]$pt.EndY } else { [string]$pt.Y }
+    $ui.PointSwipeMsBox.Text = [string]$pt.SwipeMs
     $ui.PointMonitorText.Text = 'Ubicación: ' + (Get-AcMonitorLabel $pt.X $pt.Y)
 }
 
@@ -672,7 +677,13 @@ function Register-AcGuiEvents {
                 if (-not [string]::IsNullOrWhiteSpace($script:ui.PointDelayBox.Text)) {
                     if (-not [int]::TryParse($script:ui.PointDelayBox.Text, [ref]$delay) -or $delay -lt 0) { throw 'Retardo: entero en ms (vacío = usar intervalo del perfil).' }
                 }
-                Set-AcPoint -ProfileObject (Get-AcCurrentProfile) -Id $pt.Id -Name $script:ui.PointNameBox.Text -X $x -Y $y -Enabled ([bool]$script:ui.PointEnabledCheck.IsChecked) -DelayMs $delay | Out-Null
+                $act = 'Click'; $ex = 0; $ey = 0; $ms = 300
+                if ($script:ui.PointActionCombo.SelectedIndex -eq 1) {
+                    $act = 'Swipe'
+                    if (-not [int]::TryParse($script:ui.PointEndXBox.Text, [ref]$ex) -or -not [int]::TryParse($script:ui.PointEndYBox.Text, [ref]$ey)) { throw 'Fin X y Fin Y deben ser enteros.' }
+                    if (-not [int]::TryParse($script:ui.PointSwipeMsBox.Text, [ref]$ms)) { throw 'Duración del arrastre: entero en ms (50 - 5000).' }
+                }
+                Set-AcPoint -ProfileObject (Get-AcCurrentProfile) -Id $pt.Id -Name $script:ui.PointNameBox.Text -X $x -Y $y -Enabled ([bool]$script:ui.PointEnabledCheck.IsChecked) -DelayMs $delay -Action $act -EndX $ex -EndY $ey -SwipeMs $ms | Out-Null
                 Save-AcCurrentProfile
                 Update-AcPointsGrid -SelectId $pt.Id
             }

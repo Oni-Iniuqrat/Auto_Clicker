@@ -262,6 +262,22 @@ Test-Case 'Perfiles: crear, puntos, renombrar, duplicar, exportar, importar, eli
     Assert-True (-not (Test-AcProfileExists $dup.Name)) 'eliminado'
 }
 
+Test-Case 'Arrastre: ida y vuelta JSON y validacion' {
+    if ($IsWin) { $m = @([ACv3.VirtualDesktop]::GetMonitors())[0]; $x = $m.Left + 50; $y = $m.Top + 60 } else { $x = 50; $y = 60 }
+    $p = New-AcProfile -Name 'Arrastre CI'
+    Add-AcPoint $p (New-AcPoint -Name 'Desliza' -X $x -Y $y -Action Swipe -EndX ($x + 100) -EndY ($y + 20) -SwipeMs 400)
+    $p2 = ConvertFrom-AcProfileJson -Json (ConvertTo-AcProfileJson $p)
+    $q = $p2.Points[0]
+    Assert-Equal 'Swipe' $q.Action 'Action'
+    Assert-Equal ($x + 100) $q.EndX 'EndX'
+    Assert-Equal 400 $q.SwipeMs 'SwipeMs'
+    $bad = '{"Name":"X","IntervalMs":1000,"Points":[{"Name":"A","X":1,"Y":1,"Action":"Swipe","EndX":2,"EndY":2,"SwipeMs":10}]}' | ConvertFrom-Json
+    Assert-True ((@(Test-AcProfileObject -ProfileObject $bad) -match 'SwipeMs').Count -gt 0) 'SwipeMs fuera de rango rechazado'
+    $old = '{"Name":"Viejo","IntervalMs":1000,"Points":[{"Name":"A","X":1,"Y":1}]}' | ConvertFrom-Json
+    Assert-Equal 0 (@(Test-AcProfileObject -ProfileObject $old).Count) 'perfil sin Action sigue siendo valido'
+    Remove-AcProfile -Name 'Arrastre CI' | Out-Null
+}
+
 Test-Case 'Importar rechaza JSON malicioso o invalido' {
     $evil = Join-Path $tmp 'evil.json'
     '{"SchemaVersion":3,"Name":"..\\..\\Windows","IntervalMs":1,"Points":[]}' | Set-Content -LiteralPath $evil -Encoding UTF8
@@ -482,6 +498,45 @@ Test-Case 'Clic real (SendInput) sobre un boton propio, 3 ciclos con doble clic 
         Write-Host ("         Clics enviados: {0} | recibidos por el boton: {1} | omitidos: {2}" -f $eng.Clicks, $script:e2eClicks, $eng.Skipped)
         if ($eng.Skipped -gt 0 -and $script:e2eClicks -eq 0) { return 'SKIP: no se pudo posicionar el cursor (escritorio sin entrada)' }
         Assert-Equal 3 $script:e2eClicks 'clics recibidos'
+    }
+    finally { $form.Close(); $form.Dispose() }
+}
+
+Test-Case 'Arrastre real (SendInput): pulsa en el inicio y suelta en el fin' {
+    if (-not $IsWin) { return 'SKIP: requiere Windows' }
+    if ($SkipE2E) { return 'SKIP: -SkipE2E' }
+    if (-not [Environment]::UserInteractive) { return 'SKIP: sesion no interactiva' }
+    Add-Type -AssemblyName System.Windows.Forms
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = 'ACv3 E2E arrastre'; $form.TopMost = $true; $form.StartPosition = 'Manual'
+    $form.Location = New-Object System.Drawing.Point(([ACv3.VirtualDesktop]::Left + 100), ([ACv3.VirtualDesktop]::Top + 100))
+    $form.Size = New-Object System.Drawing.Size(400, 250)
+    $pan = New-Object System.Windows.Forms.Panel; $pan.Dock = 'Fill'
+    $script:dDown = $null; $script:dUp = $null; $script:dMoves = 0
+    $pan.Add_MouseDown({ param($s, $e) $script:dDown = $pan.PointToScreen($e.Location) })
+    $pan.Add_MouseMove({ param($s, $e) if ($e.Button -eq 'Left') { $script:dMoves++ } })
+    $pan.Add_MouseUp({ param($s, $e) $script:dUp = $pan.PointToScreen($e.Location) })
+    $form.Controls.Add($pan)
+    $form.Show(); [System.Windows.Forms.Application]::DoEvents()
+    $form.Activate(); Start-Sleep -Milliseconds 300; [System.Windows.Forms.Application]::DoEvents()
+    try {
+        $a = $pan.PointToScreen((New-Object System.Drawing.Point(60, 60)))
+        $plan = New-Object ACv3.EnginePlan
+        $pt = New-Object ACv3.ClickPoint; $pt.X = $a.X; $pt.Y = $a.Y; $pt.Name = 'Arrastre'
+        $pt.Action = 'Swipe'; $pt.EndX = $a.X + 200; $pt.EndY = $a.Y + 80; $pt.SwipeMs = 300
+        $plan.Points.Add($pt)
+        $plan.IntervalMs = 100; $plan.MaxCycles = 1; $plan.PollHotkeys = $false
+        $eng = New-Object ACv3.ClickEngine
+        $eng.Start($plan)
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        while ($eng.IsBusy -and $sw.ElapsedMilliseconds -lt 8000) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 5 }
+        for ($i = 0; $i -lt 20; $i++) { [System.Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 10 }
+        if ($eng.State -eq [ACv3.EngineState]::Error) { return "SKIP: SendInput no disponible en este escritorio ($($eng.LastError))" }
+        Write-Host ("         Pulsado en: {0} | soltado en: {1} | movimientos con boton: {2}" -f $script:dDown, $script:dUp, $script:dMoves)
+        Assert-True ($null -ne $script:dDown -and $null -ne $script:dUp) 'se recibieron pulsar y soltar'
+        Assert-True ([Math]::Abs($script:dDown.X - $a.X) -le 2 -and [Math]::Abs($script:dDown.Y - $a.Y) -le 2) 'pulsar en el inicio'
+        Assert-True ([Math]::Abs($script:dUp.X - $pt.EndX) -le 2 -and [Math]::Abs($script:dUp.Y - $pt.EndY) -le 2) 'soltar en el fin'
+        Assert-True ($script:dMoves -ge 5) 'movimientos intermedios con el boton pulsado'
     }
     finally { $form.Close(); $form.Dispose() }
 }

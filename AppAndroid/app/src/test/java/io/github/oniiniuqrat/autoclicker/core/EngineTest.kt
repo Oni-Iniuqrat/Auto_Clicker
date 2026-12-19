@@ -115,4 +115,27 @@ class EngineTest {
             assertEquals("navegacion-web.json", Store.slug("Navegación Web"))
         } finally { dir.deleteRecursively() }
     }
+
+    @Test fun swipeExecutesAndCounts() {
+        val swipes = Collections.synchronizedList(mutableListOf<List<Int>>())
+        val e = ClickEngine(tapper, screen, Swiper { x1, y1, x2, y2, ms -> swipes += listOf(x1, y1, x2, y2, ms); true })
+        val pts = listOf(Point("D", 500, 1800, action = "Swipe", endX = 500, endY = 600, swipeMs = 250), Point("T", 10, 10))
+        e.start(plan(pts, interval = 20, cycles = 2)); e.join(5000)
+        assertEquals(2, swipes.size); assertEquals(listOf(500, 1800, 500, 600, 250), swipes[0])
+        assertEquals(2, taps.size); assertEquals(4L, e.clicks.get())
+    }
+
+    @Test fun swipeValidationAndJson() {
+        val e = ClickEngine(tapper, screen)
+        val off = plan(listOf(Point("D", 10, 10, action = "Swipe", endX = 5000, endY = 10)), cycles = 1)
+        assertTrue(e.validate(off).any { "fin del deslizamiento" in it })
+        val pr = Profile("S").apply { points += Point("D", 1, 2, action = "Swipe", endX = 3, endY = 4, swipeMs = 400) }
+        val back = Profile.fromJson(JSONObject(pr.toJson().toString())).points[0]
+        assertTrue(back.isSwipe); assertEquals(3, back.endX); assertEquals(400, back.swipeMs)
+        val bad = JSONObject(pr.toJson().toString())
+        bad.getJSONArray("Points").getJSONObject(0).put("SwipeMs", 10)
+        assertTrue(Validation.profileErrors(bad).any { "SwipeMs" in it })
+        val old = JSONObject("""{"Name":"Viejo","IntervalMs":1000,"Points":[{"Name":"A","X":1,"Y":1}]}""")
+        assertFalse(Profile.fromJson(old).points[0].isSwipe)
+    }
 }

@@ -25,6 +25,7 @@ _CGBUTTON = {"Left": 0, "Right": 1, "Middle": 2}
 _MOUSE_MOVED = 5
 _CLICK_STATE_FIELD = 1          # kCGMouseEventClickState
 _HID_TAP = 0                    # kCGHIDEventTap
+_DRAGGED = {"Left": 6, "Right": 7, "Middle": 27}  # kCGEventLeft/Right/OtherMouseDragged
 _COMBINED_STATE = 0             # kCGEventSourceStateCombinedSessionState
 _KEYCODES = {
     "F1": 122, "F2": 120, "F3": 99, "F4": 118, "F5": 96, "F6": 97, "F7": 98, "F8": 100,
@@ -146,6 +147,26 @@ class MacOSBackend(Backend):
         with self._lock:
             x, y = self.position()
             self._post_mouse(_UP.get(button, 2), x, y, button, click_state)
+
+    def drag(self, button: str, x1: int, y1: int, x2: int, y2: int, ms: int) -> int:
+        """Arrastre: macOS requiere eventos *Dragged* (no MouseMoved) mientras el botón está pulsado."""
+        self.move(x1, y1)
+        self.press(button, 1)
+        try:
+            steps = max(2, ms // 10)
+            t0 = time.monotonic()
+            for i in range(1, steps + 1):
+                t = i / steps
+                x, y = float(x1 + round((x2 - x1) * t)), float(y1 + round((y2 - y1) * t))
+                with self._lock:
+                    self._post_mouse(_DRAGGED.get(button, 6), x, y, button)
+                rest = ms * t / 1000.0 - (time.monotonic() - t0)
+                if rest > 0:
+                    time.sleep(rest)
+        finally:
+            with self._lock:
+                self._post_mouse(_UP.get(button, 2), float(x2), float(y2), button, 1)
+        return 1
 
     def click(self, button: str = "Left", double: bool = False, gap_ms: int = 80) -> int:
         """macOS reconoce el doble clic por el campo clickState (1 y luego 2)."""

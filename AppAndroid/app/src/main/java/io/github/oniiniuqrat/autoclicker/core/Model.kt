@@ -19,10 +19,18 @@ data class Point(
     var order: Int = 0,
     var delayMs: Int = -1,
     var id: String = UUID.randomUUID().toString(),
+    /** "Click" (toque del perfil) o "Swipe" (deslizar desde x,y hasta endX,endY en swipeMs). */
+    var action: String = "Click",
+    var endX: Int = 0,
+    var endY: Int = 0,
+    var swipeMs: Int = 300,
 ) {
+    val isSwipe get() = action == "Swipe"
+
     fun toJson(): JSONObject = JSONObject()
         .put("Id", id).put("Name", name).put("X", x).put("Y", y)
-        .put("Enabled", enabled).put("Order", order).put("DelayMs", delayMs)
+        .put("Enabled", enabled).put("Order", order).put("DelayMs", delayMs).put("Action", action)
+        .apply { if (isSwipe) put("EndX", endX).put("EndY", endY).put("SwipeMs", swipeMs) }
 }
 
 data class Profile(
@@ -102,6 +110,9 @@ data class Profile(
                     name = j.getString("Name"), x = j.getInt("X"), y = j.getInt("Y"),
                     enabled = j.optBoolean("Enabled", true), delayMs = j.optInt("DelayMs", -1),
                     id = j.optString("Id").ifBlank { UUID.randomUUID().toString() },
+                    action = if (j.optString("Action", "Click") == "Swipe") "Swipe" else "Click",
+                    endX = j.optInt("EndX", j.getInt("X")), endY = j.optInt("EndY", j.getInt("Y")),
+                    swipeMs = j.optInt("SwipeMs", 300),
                 )
             }
             p.renumber()
@@ -161,6 +172,14 @@ object Validation {
                 if (!validName(p.optString("Name", null))) e += "Punto #${i + 1}: nombre inválido."
                 if (!intIn(p, "X", null, -100_000, 100_000) || !intIn(p, "Y", null, -100_000, 100_000)) e += "Punto #${i + 1}: coordenadas inválidas."
                 if (!intIn(p, "DelayMs", -1, -1, 86_400_000)) e += "Punto #${i + 1}: DelayMs inválido."
+                when (p.optString("Action", "Click")) {
+                    "Click" -> Unit
+                    "Swipe" -> {
+                        if (!intIn(p, "EndX", null, -100_000, 100_000) || !intIn(p, "EndY", null, -100_000, 100_000)) e += "Punto #${i + 1}: EndX/EndY inválidos."
+                        if (!intIn(p, "SwipeMs", 300, 50, 5000)) e += "Punto #${i + 1}: SwipeMs fuera de rango (50 - 5000)."
+                    }
+                    else -> e += "Punto #${i + 1}: Action debe ser Click o Swipe."
+                }
                 if (p.has("Enabled") && p.opt("Enabled") !is Boolean) e += "Punto #${i + 1}: Enabled debe ser booleano."
                 val id = p.optString("Id")
                 if (id.isNotEmpty() && !ids.add(id)) e += "Punto #${i + 1}: Id duplicado."

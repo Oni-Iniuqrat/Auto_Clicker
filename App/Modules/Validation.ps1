@@ -164,6 +164,14 @@ function Test-AcProfileObject {
             $errors.Add("Punto #$i '$pn' ($x,$y) fuera de los monitores actuales.")
         }
         if (-not (Test-AcIntRange (Get-AcPropValue $pt 'DelayMs' -1) -1 86400000)) { $errors.Add("Punto #${i}: DelayMs invalido.") }
+        $act = [string](Get-AcPropValue $pt 'Action' 'Click')
+        if ($act -notin @('Click', 'Swipe')) { $errors.Add("Punto #${i}: Action debe ser Click o Swipe.") }
+        elseif ($act -eq 'Swipe') {
+            $ex = Get-AcPropValue $pt 'EndX'; $ey = Get-AcPropValue $pt 'EndY'
+            if (-not (Test-AcIntRange $ex -100000 100000) -or -not (Test-AcIntRange $ey -100000 100000)) { $errors.Add("Punto #${i}: EndX/EndY invalidos.") }
+            elseif ($CheckScreen -and -not (Test-AcCoordinate ([int]$ex) ([int]$ey))) { $errors.Add("Punto #$i '$pn': fin del arrastre ($ex,$ey) fuera de los monitores.") }
+            if (-not (Test-AcIntRange (Get-AcPropValue $pt 'SwipeMs' 300) 50 5000)) { $errors.Add("Punto #${i}: SwipeMs fuera de rango (50 - 5000).") }
+        }
         $en = Get-AcPropValue $pt 'Enabled' $true
         if ($en -isnot [bool]) { $errors.Add("Punto #${i}: Enabled debe ser booleano.") }
         $id = [string](Get-AcPropValue $pt 'Id' '')

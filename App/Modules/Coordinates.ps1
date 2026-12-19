@@ -86,7 +86,11 @@ function New-AcPoint {
         [bool]$Enabled = $true,
         [int]$Order = 0,
         [int]$DelayMs = -1,
-        [string]$Id
+        [string]$Id,
+        [ValidateSet('Click', 'Swipe')][string]$Action = 'Click',
+        [int]$EndX = 0,
+        [int]$EndY = 0,
+        [int]$SwipeMs = 300
     )
     if (-not (Test-AcName $Name)) { throw "Nombre de punto invalido: '$Name'." }
     if ($DelayMs -lt -1 -or $DelayMs -gt 86400000) { throw 'Retardo del punto fuera de rango.' }
@@ -98,7 +102,19 @@ function New-AcPoint {
     $p.Enabled = $Enabled
     $p.Order = $Order
     $p.DelayMs = $DelayMs
+    Set-AcPointAction $p $Action $EndX $EndY $SwipeMs
     return $p
+}
+
+function Set-AcPointAction {
+    <# Clic (por defecto) o arrastre: pulsa en X,Y, se mueve hasta EndX,EndY durante SwipeMs y suelta. #>
+    param([Parameter(Mandatory)]$Point, [string]$Action = 'Click', [int]$EndX = 0, [int]$EndY = 0, [int]$SwipeMs = 300)
+    if ($Action -eq 'Swipe') {
+        if ($SwipeMs -lt 50 -or $SwipeMs -gt 5000) { throw 'Duracion del arrastre fuera de rango (50 - 5000 ms).' }
+        if (-not (Test-AcCoordinate $EndX $EndY)) { throw "El fin del arrastre ($EndX, $EndY) esta fuera de los monitores." }
+        $Point.Action = 'Swipe'; $Point.EndX = $EndX; $Point.EndY = $EndY; $Point.SwipeMs = $SwipeMs
+    }
+    else { $Point.Action = 'Click' }
 }
 
 function Get-AcNextPointName {
@@ -142,7 +158,11 @@ function Set-AcPoint {
         [Nullable[int]]$X,
         [Nullable[int]]$Y,
         [Nullable[bool]]$Enabled,
-        [Nullable[int]]$DelayMs
+        [Nullable[int]]$DelayMs,
+        [string]$Action,
+        [Nullable[int]]$EndX,
+        [Nullable[int]]$EndY,
+        [Nullable[int]]$SwipeMs
     )
     $idx = Find-AcPointIndex $ProfileObject $Id
     if ($idx -lt 0) { throw 'Punto no encontrado.' }
@@ -160,6 +180,12 @@ function Set-AcPoint {
     if ($null -ne $DelayMs) {
         if ($DelayMs -lt -1 -or $DelayMs -gt 86400000) { throw 'Retardo fuera de rango.' }
         $p.DelayMs = [int]$DelayMs
+    }
+    if ($Action) {
+        $ex = if ($null -ne $EndX) { [int]$EndX } else { $p.EndX }
+        $ey = if ($null -ne $EndY) { [int]$EndY } else { $p.EndY }
+        $ms = if ($null -ne $SwipeMs) { [int]$SwipeMs } else { $p.SwipeMs }
+        Set-AcPointAction $p $Action $ex $ey $ms
     }
     return $p
 }

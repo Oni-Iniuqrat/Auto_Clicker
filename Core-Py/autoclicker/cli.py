@@ -223,11 +223,12 @@ def _points_table(app):
     if not pts:
         print("  (sin puntos registrados)")
         return
-    print("  %-4s %-24s %8s %8s %-7s %-10s %s" % ("#", "Nombre", "X", "Y", "Activo", "Retardo", "Monitor"))
+    print("  %-4s %-24s %8s %8s %-7s %-10s %s" % ("#", "Nombre", "X", "Y", "Activo", "Retardo", "Monitor / acción"))
     for p in pts:
         print("  %-4d %-24s %8d %8d %-7s %-10s %s" % (
             p.order, p.name[:24], p.x, p.y, "Sí" if p.enabled else "No",
-            "(perfil)" if p.delay_ms < 0 else "%d ms" % p.delay_ms, app.monitor_label(p.x, p.y)))
+            "(perfil)" if p.delay_ms < 0 else "%d ms" % p.delay_ms,
+            app.monitor_label(p.x, p.y) + (" | " + p.action_text() if p.is_swipe else "")))
 
 
 def _pick_point(app):
@@ -281,8 +282,16 @@ def menu_points(app):
                     continue
                 if c == 4:
                     l, t, r, b = app.backend.virtual_bounds()
-                    app.edit_point(pt.id, x=read_int("  Nueva X", l, r, pt.x), y=read_int("  Nueva Y", t, b, pt.y),
-                                   delay_ms=read_int("  Retardo propio en ms (-1 = intervalo del perfil)", -1, 86_400_000, pt.delay_ms))
+                    nx, ny = read_int("  Nueva X", l, r, pt.x), read_int("  Nueva Y", t, b, pt.y)
+                    dl = read_int("  Retardo propio en ms (-1 = intervalo del perfil)", -1, 86_400_000, pt.delay_ms)
+                    print("  Acción: 1 = Clic   2 = Arrastre (pulsar, mover y soltar)")
+                    if read_int("  Acción", 1, 2, 2 if pt.is_swipe else 1) == 2:
+                        app.edit_point(pt.id, x=nx, y=ny, delay_ms=dl, action="Swipe",
+                                       end_x=read_int("  Fin X del arrastre", l, r, pt.end_x if pt.is_swipe else nx),
+                                       end_y=read_int("  Fin Y del arrastre", t, b, pt.end_y if pt.is_swipe else ny),
+                                       swipe_ms=read_int("  Duración del arrastre en ms", 50, 5000, pt.swipe_ms))
+                    else:
+                        app.edit_point(pt.id, x=nx, y=ny, delay_ms=dl, action="Click")
                 elif c == 5:
                     app.edit_point(pt.id, name=read_text("  Nuevo nombre", pt.name, True))
                 elif c == 6:

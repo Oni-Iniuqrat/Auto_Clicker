@@ -185,11 +185,11 @@ function Show-AcHeader {
 function Show-AcPointList {
     $p = Get-AcCurrentProfile
     if ($p.Points.Count -eq 0) { Write-Host '  (sin puntos registrados)' -ForegroundColor DarkGray; return }
-    Write-Host ('  {0,-4} {1,-24} {2,8} {3,8} {4,-7} {5,-10} {6}' -f '#', 'Nombre', 'X', 'Y', 'Activo', 'Retardo', 'Monitor')
+    Write-Host ('  {0,-4} {1,-24} {2,8} {3,8} {4,-7} {5,-10} {6}' -f '#', 'Nombre', 'X', 'Y', 'Activo', 'Retardo', 'Monitor / accion')
     foreach ($pt in $p.Points) {
         $color = if ($pt.Enabled) { 'Gray' } else { 'DarkGray' }
         $name = if ($pt.Name.Length -gt 24) { $pt.Name.Substring(0, 23) + '~' } else { $pt.Name }
-        Write-Host ('  {0,-4} {1,-24} {2,8} {3,8} {4,-7} {5,-10} {6}' -f $pt.Order, $name, $pt.X, $pt.Y, $pt.EnabledText, $pt.DelayText, (Get-AcMonitorLabel $pt.X $pt.Y)) -ForegroundColor $color
+        Write-Host ('  {0,-4} {1,-24} {2,8} {3,8} {4,-7} {5,-10} {6}' -f $pt.Order, $name, $pt.X, $pt.Y, $pt.EnabledText, $pt.DelayText, ((Get-AcMonitorLabel $pt.X $pt.Y) + $(if ($pt.IsSwipe) { ' | ' + $pt.ActionText } else { '' }))) -ForegroundColor $color
     }
 }
 
@@ -259,7 +259,15 @@ function Invoke-AcPointsMenu {
                     $x = Read-AcInt -Prompt '  Nueva X' -Min $vd.Left -Max $vd.Right -Default $pt.X
                     $y = Read-AcInt -Prompt '  Nueva Y' -Min $vd.Top -Max $vd.Bottom -Default $pt.Y
                     $d = Read-AcInt -Prompt '  Retardo propio en ms (-1 = usar intervalo del perfil)' -Min -1 -Max 86400000 -Default $pt.DelayMs
-                    Set-AcPoint -ProfileObject $p -Id $pt.Id -X ([int]$x) -Y ([int]$y) -DelayMs ([int]$d) | Out-Null
+                    Write-Host '  Accion: 1 = Clic   2 = Arrastre (pulsar, mover y soltar)'
+                    $a = Read-AcInt -Prompt '  Accion' -Min 1 -Max 2 -Default $(if ($pt.IsSwipe) { 2 } else { 1 })
+                    if ([int]$a -eq 2) {
+                        $ex = Read-AcInt -Prompt '  Fin X del arrastre' -Min $vd.Left -Max $vd.Right -Default $(if ($pt.IsSwipe) { $pt.EndX } else { [int]$x })
+                        $ey = Read-AcInt -Prompt '  Fin Y del arrastre' -Min $vd.Top -Max $vd.Bottom -Default $(if ($pt.IsSwipe) { $pt.EndY } else { [int]$y })
+                        $ms = Read-AcInt -Prompt '  Duracion del arrastre en ms' -Min 50 -Max 5000 -Default $pt.SwipeMs
+                        Set-AcPoint -ProfileObject $p -Id $pt.Id -X ([int]$x) -Y ([int]$y) -DelayMs ([int]$d) -Action Swipe -EndX ([int]$ex) -EndY ([int]$ey) -SwipeMs ([int]$ms) | Out-Null
+                    }
+                    else { Set-AcPoint -ProfileObject $p -Id $pt.Id -X ([int]$x) -Y ([int]$y) -DelayMs ([int]$d) -Action Click | Out-Null }
                     Save-AcCurrentProfile
                 }
                 5 {

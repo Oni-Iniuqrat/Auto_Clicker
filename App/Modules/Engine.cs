@@ -430,6 +430,36 @@ namespace ACv3
         }
 
         /// <summary>Libera cualquier boton que pudiera haber quedado presionado.</summary>
+        /// <summary>
+        /// Arrastre: pulsa en (x1,y1), mueve en linea recta hasta (x2,y2) durante ms y suelta.
+        /// El boton se suelta siempre (finally). Devuelve 1 (cuenta como un clic en las estadisticas).
+        /// </summary>
+        public static int Drag(int button, int x1, int y1, int x2, int y2, int ms)
+        {
+            uint d, u;
+            Flags(button, out d, out u);
+            MoveTo(x1, y1);
+            if (Send(new INPUT[] { Make(d) }) != 1)
+                throw new InvalidOperationException("SendInput rechazado (UIPI o escritorio seguro). Codigo: " + Marshal.GetLastWin32Error());
+            try
+            {
+                Stopwatch sw = Stopwatch.StartNew();
+                int steps = Math.Max(2, ms / 10);
+                for (int i = 1; i <= steps; i++)
+                {
+                    double t = (double)i / steps;
+                    MoveTo(x1 + (int)Math.Round((x2 - x1) * t), y1 + (int)Math.Round((y2 - y1) * t));
+                    int rest = (int)(ms * t) - (int)sw.ElapsedMilliseconds;
+                    if (rest > 0) Thread.Sleep(rest);
+                }
+            }
+            finally
+            {
+                Send(new INPUT[] { Make(u) });
+            }
+            return 1;
+        }
+
         public static void ReleaseAll()
         {
             List<INPUT> ups = new List<INPUT>();
@@ -467,6 +497,8 @@ namespace ACv3
             Name = "Punto";
             Enabled = true;
             DelayMs = -1;
+            Action = "Click";
+            SwipeMs = 300;
         }
 
         public string Id { get; set; }
@@ -478,6 +510,15 @@ namespace ACv3
         /// <summary>-1 = usar el intervalo del perfil.</summary>
         public int DelayMs { get; set; }
 
+        /// <summary>"Click" (clic del perfil) o "Swipe" (arrastre/deslizamiento hasta EndX,EndY).</summary>
+        public string Action { get; set; }
+        public int EndX { get; set; }
+        public int EndY { get; set; }
+        /// <summary>Duracion del arrastre en ms (50 - 5000).</summary>
+        public int SwipeMs { get; set; }
+        public bool IsSwipe { get { return string.Equals(Action, "Swipe", StringComparison.OrdinalIgnoreCase); } }
+        public string ActionText { get { return IsSwipe ? string.Format("Arrastre a ({0},{1}) {2} ms", EndX, EndY, SwipeMs) : "Clic"; } }
+
         public string EnabledText { get { return Enabled ? "Si" : "No"; } }
         public string DelayText { get { return DelayMs < 0 ? "(perfil)" : DelayMs.ToString() + " ms"; } }
 
@@ -485,6 +526,7 @@ namespace ACv3
         {
             ClickPoint c = new ClickPoint();
             c.Id = Id; c.Name = Name; c.X = X; c.Y = Y; c.Enabled = Enabled; c.Order = Order; c.DelayMs = DelayMs;
+            c.Action = Action; c.EndX = EndX; c.EndY = EndY; c.SwipeMs = SwipeMs;
             return c;
         }
 
@@ -676,6 +718,12 @@ namespace ACv3
                         errors.Add(string.Format("El punto '{0}' ({1},{2}) esta fuera de los monitores.", p.Name, p.X, p.Y));
                     }
                     if (p.DelayMs < -1 || p.DelayMs > 86400000) errors.Add(string.Format("Retardo invalido en '{0}'.", p.Name));
+                    if (p.IsSwipe)
+                    {
+                        if (!VirtualDesktop.IsOnAnyMonitor(p.EndX, p.EndY))
+                            errors.Add(string.Format("El fin del arrastre de '{0}' ({1},{2}) esta fuera de los monitores.", p.Name, p.EndX, p.EndY));
+                        if (p.SwipeMs < 50 || p.SwipeMs > 5000) errors.Add(string.Format("Duracion de arrastre invalida en '{0}' (50 - 5000 ms).", p.Name));
+                    }
                 }
             }
             if (active == 0) errors.Add("No hay puntos activos.");
@@ -916,7 +964,7 @@ namespace ACv3
                     _phase = "Clic";
 
                     bool ok = true;
-                    if (!VirtualDesktop.IsOnAnyMonitor(p.X, p.Y))
+                    if (!VirtualDesktop.IsOnAnyMonitor(p.X, p.Y) || (p.IsSwipe && !VirtualDesktop.IsOnAnyMonitor(p.EndX, p.EndY)))
                     {
                         Log(string.Format("ERROR|Punto fuera de los monitores: {0} ({1},{2})", p.Name, p.X, p.Y));
                         _endReason = "Punto fuera de los monitores";
@@ -948,12 +996,13 @@ namespace ACv3
                         consecutiveFailures = 0;
                         if (!_plan.DryRun && !_stopRequested)
                         {
-                            int n = _plan.DoubleClick ? Mouse.DoubleClick(_plan.Button, _plan.DoubleClickGapMs) : Mouse.Click(_plan.Button);
+                            int n = p.IsSwipe ? Mouse.Drag(_plan.Button, p.X, p.Y, p.EndX, p.EndY, p.SwipeMs)
+                                : (_plan.DoubleClick ? Mouse.DoubleClick(_plan.Button, _plan.DoubleClickGapMs) : Mouse.Click(_plan.Button));
                             Interlocked.Add(ref _clicks, n);
                         }
                         else if (_plan.DryRun)
                         {
-                            Interlocked.Add(ref _clicks, _plan.DoubleClick ? 2 : 1);
+                            Interlocked.Add(ref _clicks, p.IsSwipe ? 1 : (_plan.DoubleClick ? 2 : 1));
                         }
                     }
 

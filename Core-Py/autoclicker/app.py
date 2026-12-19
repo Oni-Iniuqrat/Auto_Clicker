@@ -64,7 +64,8 @@ class App:
         self.store.log("Info", "Punto agregado: %s (%d,%d) al perfil %s" % (name, x, y, prof.name))
         return pt
 
-    def edit_point(self, pid: str, name=None, x=None, y=None, enabled=None, delay_ms=None) -> Point:
+    def edit_point(self, pid: str, name=None, x=None, y=None, enabled=None, delay_ms=None,
+                   action=None, end_x=None, end_y=None, swipe_ms=None) -> Point:
         i = self.profile.find(pid)
         if i < 0:
             raise KeyError("Punto no encontrado.")
@@ -84,6 +85,20 @@ class App:
             if not -1 <= int(delay_ms) <= 86_400_000:
                 raise ValueError("Retardo fuera de rango.")
             pt.delay_ms = int(delay_ms)
+        if action is not None:
+            if action == "Swipe":
+                ex = pt.end_x if end_x is None else int(end_x)
+                ey = pt.end_y if end_y is None else int(end_y)
+                ms = pt.swipe_ms if swipe_ms is None else int(swipe_ms)
+                if not 50 <= ms <= 5000:
+                    raise ValueError("Duración del arrastre fuera de rango (50 - 5000 ms).")
+                if not self.backend.on_any_monitor(ex, ey):
+                    raise ValueError("El fin del arrastre (%d, %d) está fuera de los monitores." % (ex, ey))
+                pt.action, pt.end_x, pt.end_y, pt.swipe_ms = "Swipe", ex, ey, ms
+            elif action == "Click":
+                pt.action = "Click"
+            else:
+                raise ValueError("Acción inválida: %r" % action)
         self.save_profile()
         return pt
 

@@ -41,6 +41,9 @@ descarta los clics sin mostrar error.
    - *Usar posición actual (en 3 s)*: coloque el cursor y espere.
    - *Agregar manual*: escriba `X,Y` (se admiten negativos: monitores a la izquierda o arriba).
    - Edite nombre, coordenadas, retardo propio y estado en el panel derecho y pulse *Guardar cambios*.
+   - **Arrastre**: en *Acción* elija *Arrastre (pulsar, mover y soltar)* e indique *Fin X*, *Fin Y* y *Duración* (50–5000 ms).
+     En cada ciclo se pulsa en el punto con el botón del perfil, se mueve en línea recta hasta el fin y se suelta. En el menú
+     CLI: *Puntos → Editar*, *Acción 2*.
    - *Probar posición* mueve el cursor sin hacer clic. El **mapa** muestra los monitores y los puntos (verde = activo,
      gris = inactivo, azul = seleccionado; el punto naranja es el cursor).
 3. **Ejecución**: intervalo (predefinido o personalizado en s/ms, con coma o punto), inicio inmediato o con espera,

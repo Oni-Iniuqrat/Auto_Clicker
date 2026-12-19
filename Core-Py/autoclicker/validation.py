@@ -162,6 +162,17 @@ def validate_profile_dict(d, check_point=None) -> List[str]:
             errors.append("Punto #%d (%s,%s) fuera de los monitores actuales." % (i, x, y))
         if not _int_in(p.get("DelayMs", -1), -1, 86_400_000):
             errors.append("Punto #%d: DelayMs inválido." % i)
+        act = p.get("Action", "Click")
+        if act not in ("Click", "Swipe"):
+            errors.append("Punto #%d: Action debe ser Click o Swipe." % i)
+        elif act == "Swipe":
+            ex, ey = p.get("EndX"), p.get("EndY")
+            if not _int_in(ex, -100000, 100000) or not _int_in(ey, -100000, 100000):
+                errors.append("Punto #%d: EndX/EndY inválidos." % i)
+            elif check_point is not None and not check_point(int(ex), int(ey)):
+                errors.append("Punto #%d: fin del arrastre (%s,%s) fuera de los monitores actuales." % (i, ex, ey))
+            if not _int_in(p.get("SwipeMs", 300), 50, 5000):
+                errors.append("Punto #%d: SwipeMs fuera de rango (50 - 5000)." % i)
         if not isinstance(p.get("Enabled", True), bool):
             errors.append("Punto #%d: Enabled debe ser booleano." % i)
         pid = p.get("Id")

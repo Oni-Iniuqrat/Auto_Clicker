@@ -25,6 +25,7 @@
       <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="70"/>
       <DataGridTextColumn Header="Activo" Binding="{Binding EnabledText}" Width="60"/>
       <DataGridTextColumn Header="Retardo" Binding="{Binding DelayText}" Width="80"/>
+      <DataGridTextColumn Header="Acción" Binding="{Binding ActionText}" Width="170"/>
     </DataGrid.Columns>
   </DataGrid>
 
@@ -43,6 +44,26 @@
         <StackPanel Grid.Column="2">
           <TextBlock Text="Y" Style="{DynamicResource Muted}"/>
           <TextBox x:Name="PointYBox"/>
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="Acción" Style="{DynamicResource Muted}"/>
+      <ComboBox x:Name="PointActionCombo" SelectedIndex="0">
+        <ComboBoxItem Content="Clic"/>
+        <ComboBoxItem Content="Arrastre (pulsar, mover y soltar)"/>
+      </ComboBox>
+      <Grid x:Name="SwipePanel">
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/><ColumnDefinition Width="8"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="Fin X" Style="{DynamicResource Muted}"/>
+          <TextBox x:Name="PointEndXBox"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Text="Fin Y" Style="{DynamicResource Muted}"/>
+          <TextBox x:Name="PointEndYBox"/>
+        </StackPanel>
+        <StackPanel Grid.Column="4">
+          <TextBlock Text="Duración (ms)" Style="{DynamicResource Muted}"/>
+          <TextBox x:Name="PointSwipeMsBox"/>
         </StackPanel>
       </Grid>
       <TextBlock Text="Retardo propio (ms, vacío = perfil)" Style="{DynamicResource Muted}"/>

@@ -237,10 +237,11 @@ class FloatingPanel(private val svc: ClickService) {
     // ----------------------------------------------------------- captura
     /** Capa transparente a pantalla completa: el toque se registra y NO llega a la app de abajo. */
     @SuppressLint("ClickableViewAccessibility")
-    fun capture(onPoint: (Int, Int) -> Unit) {
+    fun capture(swipe: Boolean, onGesture: (Int, Int, Int, Int, Int) -> Unit) {
         val layer = FrameLayout(svc).apply { setBackgroundColor(Color.parseColor("#334C8DFF")) }
         val hint = TextView(svc).apply {
-            text = "Toque la posición que desea guardar\n(atrás o esperar 30 s para cancelar)"
+            text = if (swipe) "Deslice el dedo como quiere que se repita\n(esperar 30 s para cancelar)"
+                   else "Toque la posición que desea guardar\n(esperar 30 s para cancelar)"
             setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
             setBackgroundColor(Color.parseColor("#CC16181D")); setPadding(24, 24, 24, 24)
         }
@@ -254,10 +255,15 @@ class FloatingPanel(private val svc: ClickService) {
         ).apply { gravity = Gravity.TOP or Gravity.START }
         var done = false
         val close = Runnable { if (!done) { done = true; runCatching { wm.removeView(layer) } } }
+        var dx = 0; var dy = 0; var dt = 0L
         layer.setOnTouchListener { _, e ->
-            if (e.action == MotionEvent.ACTION_UP && !done) {
-                close.run()
-                onPoint(e.rawX.toInt(), e.rawY.toInt())
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> { dx = e.rawX.toInt(); dy = e.rawY.toInt(); dt = e.eventTime }
+                MotionEvent.ACTION_UP -> if (!done) {
+                    close.run()
+                    if (swipe) onGesture(dx, dy, e.rawX.toInt(), e.rawY.toInt(), (e.eventTime - dt).toInt().coerceIn(50, 5000))
+                    else onGesture(dx, dy, dx, dy, 0)
+                }
             }
             true
         }

@@ -129,7 +129,7 @@ class Store(baseDir: File) {
         if (exists(p.name)) p.name = uniqueName("${p.name} (importado)")
         p.id = UUID.randomUUID().toString()
         var disabled = 0
-        p.points.forEach { if (it.enabled && !bounds.contains(it.x, it.y)) { it.enabled = false; disabled++ } }
+        p.points.forEach { if (it.enabled && (!bounds.contains(it.x, it.y) || (it.isSwipe && !bounds.contains(it.endX, it.endY)))) { it.enabled = false; disabled++ } }
         save(p)
         return p to disabled
     }

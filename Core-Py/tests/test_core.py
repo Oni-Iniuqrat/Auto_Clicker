@@ -278,6 +278,37 @@ class TestEngine(unittest.TestCase):
         self.assertIn("seguridad", self.e.end_reason)
 
 
+class TestSwipe(unittest.TestCase):
+    def test_json_round_trip_and_old_profiles(self):
+        pt = Point("D", 10, 20, action="Swipe", end_x=300, end_y=40, swipe_ms=250)
+        q = Point.from_dict(json.loads(json.dumps(pt.to_dict())))
+        self.assertTrue(q.is_swipe)
+        self.assertEqual((q.end_x, q.end_y, q.swipe_ms), (300, 40, 250))
+        self.assertFalse(Point.from_dict({"Name": "A", "X": 1, "Y": 2}).is_swipe)
+        bad = {"Name": "X", "IntervalMs": 1000, "Points": [{"Name": "A", "X": 1, "Y": 1, "Action": "Swipe", "EndX": 2, "EndY": 2, "SwipeMs": 10}]}
+        self.assertTrue(any("SwipeMs" in e for e in V.validate_profile_dict(bad)))
+        bad["Points"][0]["Action"] = "Nada"
+        self.assertTrue(any("Action" in e for e in V.validate_profile_dict(bad)))
+
+    def test_engine_drag_events(self):
+        b = DummyBackend()
+        e = ClickEngine(b)
+        e.start(_plan([Point("D", 100, 100, action="Swipe", end_x=400, end_y=160, swipe_ms=200)], interval_ms=50, max_cycles=1))
+        self.assertTrue(e.join(5))
+        self.assertEqual(e.clicks, 1)
+        kinds = [ev[0] for ev in b.events]
+        down, up = kinds.index("down"), kinds.index("up")
+        self.assertEqual(b.events[down][1:3], (100, 100))
+        self.assertEqual(b.events[up][1:3], (400, 160))
+        self.assertGreaterEqual(kinds[down:up].count("move"), 5)
+        self.assertTrue(0.19 <= e.active_seconds <= 0.5, "duración %.3f s" % e.active_seconds)
+
+    def test_validate_offscreen_end(self):
+        e = ClickEngine(DummyBackend())
+        errs = e.validate(_plan([Point("D", 10, 10, action="Swipe", end_x=99999, end_y=10)], max_cycles=1))
+        self.assertTrue(any("fin del arrastre" in x for x in errs))
+
+
 class TestCli(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="acv3cli-")
@@ -360,6 +391,37 @@ class TestX11Real(unittest.TestCase):
         root.destroy()
         self.assertEqual(e.cycles, 3)
         self.assertEqual(len(hits), 3, "clics recibidos por el botón: %d" % len(hits))
+
+    def test_real_drag_on_tk_canvas(self):
+        try:
+            import tkinter as tk
+        except ImportError:
+            self.skipTest("tkinter no disponible")
+        root = tk.Tk()
+        root.geometry("400x250+60+60")
+        cv = tk.Canvas(root)
+        cv.pack(fill="both", expand=True)
+        seen = {"down": None, "up": None, "moves": 0}
+        cv.bind("<ButtonPress-1>", lambda ev: seen.update(down=(ev.x_root, ev.y_root)))
+        cv.bind("<B1-Motion>", lambda ev: seen.update(moves=seen["moves"] + 1))
+        cv.bind("<ButtonRelease-1>", lambda ev: seen.update(up=(ev.x_root, ev.y_root)))
+        for _ in range(30):
+            root.update()
+            time.sleep(0.02)
+        x, y = cv.winfo_rootx() + 50, cv.winfo_rooty() + 50
+        e = ClickEngine(self.b)
+        e.start(_plan([Point("D", x, y, action="Swipe", end_x=x + 200, end_y=y + 80, swipe_ms=300)], interval_ms=100, max_cycles=1))
+        t0 = time.time()
+        while e.busy and time.time() - t0 < 8:
+            root.update()
+            time.sleep(0.005)
+        for _ in range(20):
+            root.update()
+            time.sleep(0.01)
+        root.destroy()
+        self.assertEqual(seen["down"], (x, y))
+        self.assertEqual(seen["up"], (x + 200, y + 80))
+        self.assertGreaterEqual(seen["moves"], 5)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,11 @@ package io.github.oniiniuqrat.autoclicker.core
 import java.util.concurrent.atomic.AtomicLong
 
 /** Ejecuta físicamente un toque. Debe bloquear hasta completarlo y devolver false si el sistema lo canceló. */
+/** Deslizamiento en línea recta de (x1,y1) a (x2,y2) durante ms. */
+fun interface Swiper {
+    fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, ms: Int): Boolean
+}
+
 fun interface Tapper {
     fun tap(x: Int, y: Int, type: TapType, doubleGapMs: Int, holdMs: Int): Boolean
 }
@@ -48,7 +53,7 @@ data class EnginePlan(
  * reloj monotónico (System.nanoTime) como única referencia, solo se acumula tiempo no pausado,
  * el intervalo empieza al terminar el toque (o cadencia fija sin deriva), sin espera tras el último ciclo.
  */
-class ClickEngine(private val tapper: Tapper, private val bounds: ScreenBounds) {
+class ClickEngine(private val tapper: Tapper, private val bounds: ScreenBounds, private val swiper: Swiper = Swiper { _, _, _, _, _ -> false }) {
     @Volatile var state = EngineState.IDLE; private set
     @Volatile var endReason = ""; private set
     @Volatile var lastError = ""; private set
@@ -98,6 +103,8 @@ class ClickEngine(private val tapper: Tapper, private val bounds: ScreenBounds) 
         val active = p.points.filter { it.enabled }
         if (active.isEmpty()) e += "No hay puntos activos."
         active.filterNot { bounds.contains(it.x, it.y) }.forEach { e += "El punto '${it.name}' (${it.x},${it.y}) está fuera de la pantalla." }
+        active.filter { it.isSwipe && !bounds.contains(it.endX, it.endY) }.forEach { e += "El fin del deslizamiento de '${it.name}' (${it.endX},${it.endY}) está fuera de la pantalla." }
+        active.filter { it.isSwipe && it.swipeMs !in 50..5000 }.forEach { e += "Duración del deslizamiento inválida en '${it.name}' (50 - 5000 ms)." }
         return e
     }
 
@@ -183,12 +190,13 @@ class ClickEngine(private val tapper: Tapper, private val bounds: ScreenBounds) 
             while (!limitsReached(p)) {
                 val pt = pts[idx]
                 currentPoint = pt.name
-                if (!bounds.contains(pt.x, pt.y)) { endReason = "Punto fuera de la pantalla (¿giró el dispositivo?)"; break }
+                if (!bounds.contains(pt.x, pt.y) || (pt.isSwipe && !bounds.contains(pt.endX, pt.endY))) { endReason = "Punto fuera de la pantalla (¿giró el dispositivo?)"; break }
+                val count = if (pt.isSwipe) 1 else if (p.tapType == TapType.DOUBLE) 2 else 1
                 if (p.dryRun) {
-                    clicks.addAndGet(if (p.tapType == TapType.DOUBLE) 2 else 1)
-                } else if (tapper.tap(pt.x, pt.y, p.tapType, p.doubleGapMs, p.holdMs)) {
+                    clicks.addAndGet(count)
+                } else if (if (pt.isSwipe) swiper.swipe(pt.x, pt.y, pt.endX, pt.endY, pt.swipeMs) else tapper.tap(pt.x, pt.y, p.tapType, p.doubleGapMs, p.holdMs)) {
                     failures = 0
-                    clicks.addAndGet(if (p.tapType == TapType.DOUBLE) 2 else 1)
+                    clicks.addAndGet(count)
                 } else {
                     skipped.incrementAndGet()
                     if (++failures >= 3) { endReason = "El sistema canceló 3 toques seguidos"; break }

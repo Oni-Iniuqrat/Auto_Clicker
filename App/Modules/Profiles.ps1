@@ -92,6 +92,12 @@ function ConvertFrom-AcProfileJson {
         $cp.Y = [int]$pt.Y
         $cp.Enabled = [bool](Get-AcPropValue $pt 'Enabled' $true)
         $cp.DelayMs = [int](Get-AcPropValue $pt 'DelayMs' -1)
+        if ([string](Get-AcPropValue $pt 'Action' 'Click') -eq 'Swipe') {
+            $cp.Action = 'Swipe'
+            $cp.EndX = [int](Get-AcPropValue $pt 'EndX' $cp.X)
+            $cp.EndY = [int](Get-AcPropValue $pt 'EndY' $cp.Y)
+            $cp.SwipeMs = [int](Get-AcPropValue $pt 'SwipeMs' 300)
+        }
         $p.Points.Add($cp)
     }
     Update-AcPointOrder $p.Points
@@ -101,7 +107,7 @@ function ConvertFrom-AcProfileJson {
 function ConvertTo-AcProfileJson {
     param([Parameter(Mandatory)]$ProfileObject)
     $points = @(foreach ($pt in $ProfileObject.Points) {
-            [ordered]@{
+            $o = [ordered]@{
                 Id      = $pt.Id
                 Name    = $pt.Name
                 X       = $pt.X
@@ -109,7 +115,10 @@ function ConvertTo-AcProfileJson {
                 Enabled = $pt.Enabled
                 Order   = $pt.Order
                 DelayMs = $pt.DelayMs
+                Action  = $pt.Action
             }
+            if ($pt.IsSwipe) { $o.EndX = $pt.EndX; $o.EndY = $pt.EndY; $o.SwipeMs = $pt.SwipeMs }
+            $o
         })
     $data = [ordered]@{
         SchemaVersion    = 3
@@ -279,7 +288,7 @@ function Import-AcProfile {
     $p.Id = [guid]::NewGuid().ToString()
     $disabled = 0
     foreach ($pt in $p.Points) {
-        if ($pt.Enabled -and -not (Test-AcCoordinate $pt.X $pt.Y)) { $pt.Enabled = $false; $disabled++ }
+        if ($pt.Enabled -and (-not (Test-AcCoordinate $pt.X $pt.Y) -or ($pt.IsSwipe -and -not (Test-AcCoordinate $pt.EndX $pt.EndY)))) { $pt.Enabled = $false; $disabled++ }
     }
     Save-AcProfile $p | Out-Null
     Write-AcLog -Level Info -Message "Perfil importado: $($p.Name). Puntos desactivados por estar fuera de pantalla: $disabled."
