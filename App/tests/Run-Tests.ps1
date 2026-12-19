@@ -271,9 +271,14 @@ Test-Case 'Arrastre: ida y vuelta JSON y validacion' {
     Assert-Equal 'Swipe' $q.Action 'Action'
     Assert-Equal ($x + 100) $q.EndX 'EndX'
     Assert-Equal 400 $q.SwipeMs 'SwipeMs'
-    $bad = '{"Name":"X","IntervalMs":1000,"Points":[{"Name":"A","X":1,"Y":1,"Action":"Swipe","EndX":2,"EndY":2,"SwipeMs":10}]}' | ConvertFrom-Json
+    $bad = (ConvertTo-AcProfileJson $p) | ConvertFrom-Json
+    $bad.Points[0].SwipeMs = 10
     Assert-True ((@(Test-AcProfileObject -ProfileObject $bad) -match 'SwipeMs').Count -gt 0) 'SwipeMs fuera de rango rechazado'
-    $old = '{"Name":"Viejo","IntervalMs":1000,"Points":[{"Name":"A","X":1,"Y":1}]}' | ConvertFrom-Json
+    $pc = New-AcProfile -Name 'Viejo CI'
+    Add-AcPoint $pc (New-AcPoint -Name 'A' -X $x -Y $y)
+    $old = (ConvertTo-AcProfileJson $pc) | ConvertFrom-Json
+    $old.Points[0].PSObject.Properties.Remove('Action')
+    Remove-AcProfile -Name 'Viejo CI' | Out-Null
     Assert-Equal 0 (@(Test-AcProfileObject -ProfileObject $old).Count) 'perfil sin Action sigue siendo valido'
     Remove-AcProfile -Name 'Arrastre CI' | Out-Null
 }

@@ -191,7 +191,7 @@ class ClickEngine(private val tapper: Tapper, private val bounds: ScreenBounds, 
                 val pt = pts[idx]
                 currentPoint = pt.name
                 if (!bounds.contains(pt.x, pt.y) || (pt.isSwipe && !bounds.contains(pt.endX, pt.endY))) { endReason = "Punto fuera de la pantalla (¿giró el dispositivo?)"; break }
-                val count = if (pt.isSwipe) 1 else if (p.tapType == TapType.DOUBLE) 2 else 1
+                val count = if (pt.isSwipe) 1L else if (p.tapType == TapType.DOUBLE) 2L else 1L
                 if (p.dryRun) {
                     clicks.addAndGet(count)
                 } else if (if (pt.isSwipe) swiper.swipe(pt.x, pt.y, pt.endX, pt.endY, pt.swipeMs) else tapper.tap(pt.x, pt.y, p.tapType, p.doubleGapMs, p.holdMs)) {
