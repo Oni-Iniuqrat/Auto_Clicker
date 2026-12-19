@@ -19,8 +19,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Botón flotante propio (TYPE_ACCESSIBILITY_OVERLAY), estilo AnyDesk / grabador de Xiaomi:
- * pegado al borde izquierdo o derecho, arrastrable y semitransparente. Inactivo muestra el icono
+ * Botón flotante propio (TYPE_ACCESSIBILITY_OVERLAY), estilo AnyDesk: se muestra solo mientras hay
+ * una ejecución (Iniciar o Simular), se arrastra libremente y es semitransparente. Inactivo muestra el icono
  * de la app; activo, el color del estado. Al tocarlo despliega un menú radial (semicírculo) hacia
  * el centro de la pantalla con lo básico: Iniciar/Pausar, Detener, Emergencia y Abrir app, más el
  * estado. Los toques automáticos que caen sobre el botón lo atraviesan (no lo activan).
@@ -31,7 +31,7 @@ class FloatingPanel(private val svc: ClickService) {
     private val fabSize = (52 * dp).toInt()
     private val radius = (165 * dp).toInt()
     private val root = FrameLayout(svc)
-    private val disc = View(svc).apply { background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#E61E2128")) } }
+    private val disc = View(svc)
     private val fab = TextView(svc)
     private val fabOval = GradientDrawable().apply { shape = GradientDrawable.OVAL }
     private val appIcon = svc.packageManager.getApplicationIcon(svc.packageName)
@@ -42,6 +42,7 @@ class FloatingPanel(private val svc: ClickService) {
     private var confirmUntil = 0L
     private var shown = false
     private var onRight = false
+    private var anchorX = 0                                   // borde izquierdo del botón
     private var centerY = (200 * dp).toInt()
     @Volatile private var bounds = Rect()
     private val params = WindowManager.LayoutParams(
@@ -82,7 +83,8 @@ class FloatingPanel(private val svc: ClickService) {
         val half = fabSize / 2
         if (!expanded) {
             params.width = fabSize; params.height = fabSize
-            params.x = if (onRight) s.x - fabSize else 0
+            anchorX = anchorX.coerceIn(0, maxOf(0, s.x - fabSize))
+            params.x = anchorX
             centerY = centerY.coerceIn(half, s.y - half)
             params.y = centerY - half
             root.addView(fab, FrameLayout.LayoutParams(fabSize, fabSize))
@@ -90,9 +92,15 @@ class FloatingPanel(private val svc: ClickService) {
             centerY = centerY.coerceIn(radius, maxOf(radius, s.y - radius))
             val size = radius * 2
             params.width = size; params.height = size
-            val cx = if (onRight) s.x - half else half          // centro del botón en pantalla
+            onRight = anchorX + half > s.x / 2                  // el menú se abre hacia el centro
+            val cx = anchorX + half                              // centro del botón en pantalla
             params.x = cx - radius; params.y = centerY - radius
-            root.addView(disc, FrameLayout.LayoutParams(size, size))
+            val r = radius.toFloat()
+            disc.background = GradientDrawable().apply {         // semicírculo del lado del menú
+                setColor(Color.parseColor("#E61E2128"))
+                cornerRadii = if (onRight) floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r) else floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f)
+            }
+            root.addView(disc, FrameLayout.LayoutParams(radius, size).apply { leftMargin = if (onRight) 0 else radius })
             val dir = if (onRight) -1 else 1
             val ring = radius - (40 * dp).toInt()
             val iconSize = (50 * dp).toInt()
@@ -117,16 +125,16 @@ class FloatingPanel(private val svc: ClickService) {
 
     @SuppressLint("ClickableViewAccessibility")
     private fun enableDrag() {
-        var sx = 0f; var sy = 0f; var moved = false
+        var sx = 0f; var sy = 0f; var px = 0; var py = 0; var moved = false
         fab.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; moved = false }
+                MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; px = anchorX; py = centerY; moved = false }
                 MotionEvent.ACTION_MOVE -> {
                     if (abs(e.rawX - sx) > 10 * dp || abs(e.rawY - sy) > 10 * dp) moved = true
                     if (moved) {
                         expanded = false
-                        onRight = e.rawX > svc.screenSize().x / 2
-                        centerY = e.rawY.toInt()
+                        anchorX = px + (e.rawX - sx).toInt()
+                        centerY = py + (e.rawY - sy).toInt()
                         layout()
                     }
                 }
@@ -165,6 +173,10 @@ class FloatingPanel(private val svc: ClickService) {
     }
 
     val isShown get() = shown
+    val isExpanded get() = expanded
+
+    /** Centro del botón en pantalla (usado por la prueba instrumentada). */
+    fun fabCenter() = android.graphics.Point(anchorX + fabSize / 2, centerY)
 
     fun show() {
         if (shown) return

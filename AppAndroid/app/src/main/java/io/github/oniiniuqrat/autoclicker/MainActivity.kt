@@ -144,8 +144,8 @@ class MainActivity : Activity() {
            • Ahorro de batería: "Sin restricciones".
            • Otros permisos: "Mostrar ventanas emergentes mientras se ejecuta en segundo plano".
            • En Recientes, mantenga pulsada la app y toque el candado.
-        4. Botón flotante (recomendado): active "Botón flotante siempre visible" en Configuración (⚙) para iniciar desde cualquier app. Si está desactivado, el botón aparece solo mientras se ejecuta. Arrástrelo a cualquier borde; al tocarlo se abre su menú: ▶/❚❚ iniciar o pausar, ■ detener, ⚠ emergencia, ⤢ abrir la app.
-           El escudo que Android pone en el borde (acceso directo de accesibilidad) no es necesario: puede quitarlo en Ajustes > Accesibilidad > AutoClicker Secure > Acceso directo.
+        4. Botón flotante: aparece al pulsar Iniciar o Simular y se oculta al terminar. Arrástrelo a donde prefiera; al tocarlo se abre su menú: ▶/❚❚ reanudar o pausar, ■ detener, ⚠ emergencia, ⤢ abrir la app. Los toques automáticos que caen sobre él lo atraviesan.
+           El escudo que Android pone en el borde (acceso directo de accesibilidad) no es de la app ni hace falta: quítelo en Ajustes > Accesibilidad > AutoClicker Secure > desactivar "Acceso directo" (o arrástrelo hasta "Ocultar" si el sistema lo ofrece).
         5. Control por volumen (con el motor activo): mantener volumen-abajo 1 s = detener; doble pulsación = pausar/reanudar. Una pulsación normal baja el volumen como siempre.
         La app no tiene acceso a Internet ni lee el contenido de la pantalla.
         """.trimIndent()).setPositiveButton("Entendido", null)
@@ -368,7 +368,6 @@ class MainActivity : Activity() {
         fun check(t: String, v: Boolean, set: (Boolean) -> Unit) = col.addView(CheckBox(this).apply {
             text = t; isChecked = v; setOnCheckedChangeListener { _, c -> set(c); store.saveSettings(); svc?.reloadPanel() }
         })
-        check("Botón flotante siempre visible (recomendado; si no, solo durante la ejecución)", st.floatingAlways) { st.floatingAlways = it }
         check("Mantener la pantalla encendida mientras el panel está visible", st.keepScreenOn) { st.keepScreenOn = it }
         check("Control con la tecla de volumen (solo con el motor activo)", st.volumeControls) { st.volumeControls = it }
         check("Confirmar ejecución sin límites", st.confirmInfinite) { st.confirmInfinite = it }

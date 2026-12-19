@@ -55,7 +55,7 @@ class ClickService : AccessibilityService() {
         instance = this
         engine = ClickEngine(tapper, bounds)
         Repo.store(this).ensureProfiles()
-        panel = FloatingPanel(this).also { if (Repo.store(this).settings.floatingAlways) it.show() }
+        panel = FloatingPanel(this)                       // se muestra solo al iniciar una ejecución
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -126,12 +126,21 @@ class ClickService : AccessibilityService() {
         return null
     }
 
-    /** Al terminar, el botón se oculta salvo que el usuario lo quiera siempre visible. */
-    fun onEngineFinished() { panel?.let { if (Repo.store(this).settings.floatingAlways) it.refreshFlags() else it.hide() } }
+    /** Al terminar la ejecución, el botón flotante se oculta. */
+    fun onEngineFinished() { panel?.hide() }
+
+    /** Solo para la prueba instrumentada: muestra el botón y devuelve su centro. */
+    internal fun showPanelForTest(): AndroidPoint {
+        val latch = CountDownLatch(1); var c = AndroidPoint()
+        main.post { panel?.let { it.show(); c = it.fabCenter() }; latch.countDown() }
+        latch.await(2, TimeUnit.SECONDS); return c
+    }
+
+    internal val panelExpanded get() = panel?.isExpanded == true
 
     fun reloadPanel() {
         panel?.hide()
-        panel = FloatingPanel(this).also { if (Repo.store(this).settings.floatingAlways || engine.isBusy) it.show() }
+        panel = FloatingPanel(this).also { if (engine.isBusy) it.show() }
     }
 
     fun startCapture(onPoint: (Int, Int) -> Unit) { panel?.capture(onPoint) }

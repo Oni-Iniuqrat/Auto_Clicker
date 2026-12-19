@@ -50,4 +50,28 @@ class RealTapTest {
             assertEquals("Toques recibidos por el botón", 3, act!!.taps.get())
         }
     }
+
+    /** Un punto justo sobre el botón flotante no debe abrir su menú ni detener la ejecución. */
+    @Test fun tapOnFloatingButtonDoesNotInterrupt() {
+        val pkg = "io.github.oniiniuqrat.autoclicker"
+        shell("settings put secure accessibility_enabled 1")
+        shell("settings put secure enabled_accessibility_services $pkg/$pkg.ClickService")
+        var waited = 0
+        while (ClickService.instance == null && waited < 20_000) { Thread.sleep(250); waited += 250 }
+        val svc = ClickService.instance
+        assertNotNull("El servicio de accesibilidad no se conectó", svc)
+        ActivityScenario.launch(TapTargetActivity::class.java).use {
+            Thread.sleep(1500)
+            val c = svc!!.showPanelForTest()
+            Thread.sleep(500)
+            val plan = EnginePlan(listOf(Point("SobreBoton", c.x, c.y, order = 1)), 300, 0, TapType.SINGLE, 80, 600,
+                5, 0, 0, 0, false, 1_000_000)
+            svc.engine.start(plan)
+            svc.engine.join(15_000)
+            Thread.sleep(500)
+            assertEquals("Motivo: ${svc.engine.endReason}", 5L, svc.engine.cycles.get())
+            assertEquals("Toques", 5L, svc.engine.clicks.get())
+            assertEquals("El menú no debe abrirse con los toques automáticos", false, svc.panelExpanded)
+        }
+    }
 }

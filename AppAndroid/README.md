@@ -36,16 +36,16 @@ La app tiene el botón **"Guía Android 13 / MIUI"** con estos mismos pasos.
 
 ### Durante la ejecución
 
-- **Botón flotante** (estilo AnyDesk / grabador de Xiaomi): se pega al borde izquierdo o derecho, es arrastrable y
-  semitransparente. Inactivo muestra el **icono de la app**; activo, el color del estado (azul espera, verde ejecutando,
-  naranja pausa). Al tocarlo abre un **menú radial** hacia el centro con lo básico: ▶/❚❚ iniciar o pausar, ■ detener,
-  ⚠ emergencia, ⤢ abrir la app, y el estado (ciclos, toques, tiempo restante en ms). *Simular* está solo en la app.
-- Por defecto el botón aparece **solo durante la ejecución**. Para iniciar desde cualquier app, active en ⚙ Configuración
-  "Botón flotante siempre visible" (la ayuda lo recomienda la primera vez).
+- **Botón flotante** (estilo AnyDesk): aparece **solo al pulsar Iniciar o Simular** y se oculta al terminar. Se arrastra
+  **libremente** a cualquier lugar y es semitransparente; muestra el color del estado (azul espera, verde ejecutando, naranja
+  pausa). Al tocarlo abre un **menú en semicírculo** hacia el centro de la pantalla: ▶/❚❚ reanudar o pausar, ■ detener,
+  ⚠ emergencia, ⤢ abrir la app, y el estado (ciclos, toques, tiempo restante en ms).
 - Si un punto queda debajo del botón o de su menú, el toque automático **lo atraviesa** y llega a la app de abajo
-  (no pausa ni detiene la ejecución).
-- El escudo pegado al borde es el **acceso directo de accesibilidad de Android**; no es necesario. Se quita en
-  Ajustes → Accesibilidad → AutoClicker Secure → Acceso directo.
+  (no abre el menú, ni pausa ni detiene la ejecución; lo comprueba la prueba en emulador
+  `tapOnFloatingButtonDoesNotInterrupt`).
+- El escudo pegado al borde es el **acceso directo de accesibilidad de Android**: lo crea el sistema y la app no puede
+  quitarlo. Desactívelo en Ajustes → Accesibilidad → AutoClicker Secure → "Acceso directo" (en MIUI también puede
+  arrastrarlo hasta "Ocultar").
 - Barra superior de la app: **ⓘ** ayuda, **⚙** configuración, **♿** ajustes de accesibilidad. En Puntos, **🗑** elimina todos
   (con confirmación).
 - La pantalla principal usa la misma gama de colores: Perfil (azul), Ejecución (verde), Puntos (naranja), Control (rojo) y

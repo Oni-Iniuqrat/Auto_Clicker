@@ -25,6 +25,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Los toques automáticos que caen sobre el botón lo atraviesan en vez de activarlo, así que ya no interrumpen la ejecución.
 - Barra superior con iconos ⓘ Ayuda, ⚙ Configuración y ♿ Accesibilidad; icono 🗑 para eliminar todos los puntos.
 
+### Cambiado (AppAndroid, tercera prueba de campo)
+- El botón flotante aparece solo al iniciar o simular y se oculta al terminar; se quita la opción "siempre visible".
+- El botón vuelve a moverse libremente (ya no se pega al borde); el menú en semicírculo se abre hacia el centro.
+- La ayuda explica cómo quitar el acceso directo de accesibilidad de Android, que la app no puede retirar.
+- Nueva prueba en emulador `tapOnFloatingButtonDoesNotInterrupt`: 5 toques automáticos sobre el botón flotante no abren el
+  menú ni interrumpen la ejecución.
+
 ## [3.0.0] - 2026-12-17
 
 ### Añadido
