@@ -31,6 +31,7 @@ class ClickService : AccessibilityService() {
         @Volatile var instance: ClickService? = null
             private set
         const val TAP_STROKE_MS = 40L
+        private const val PASS_THROUGH_MS = 30L
         private const val LONG_PRESS_MS = 1000L
         private const val DOUBLE_PRESS_MS = 400L
     }
@@ -54,7 +55,7 @@ class ClickService : AccessibilityService() {
         instance = this
         engine = ClickEngine(tapper, bounds)
         Repo.store(this).ensureProfiles()
-        panel = FloatingPanel(this).also { it.show() }
+        panel = FloatingPanel(this).also { if (Repo.store(this).settings.floatingAlways) it.show() }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -96,8 +97,13 @@ class ClickService : AccessibilityService() {
             override fun onCompleted(d: GestureDescription?) { ok = true; latch.countDown() }
             override fun onCancelled(d: GestureDescription?) { latch.countDown() }
         }
+        // Si el punto cae sobre el botón flotante, la ventana se vuelve transparente al toque.
+        val p = panel
+        val through = p != null && p.covers(x, y)
+        if (through) { main.post { p!!.passThrough(true) }; Thread.sleep(PASS_THROUGH_MS) }
         main.post { if (!dispatchGesture(g, cb, null)) latch.countDown() }
         latch.await(durationMs + 2000, TimeUnit.MILLISECONDS)
+        if (through) main.post { p!!.passThrough(false) }
         return ok
     }
 
@@ -116,13 +122,17 @@ class ClickService : AccessibilityService() {
         if (errors.isNotEmpty()) return errors.joinToString("\n")
         if (plan.isInfinite && st.settings.confirmInfinite && !confirmedInfinite) return "CONFIRMAR_INFINITO"
         engine.start(plan)
-        panel?.refreshFlags()
+        main.post { panel?.let { it.show(); it.refreshFlags() } }
         return null
     }
 
-    fun onEngineFinished() { panel?.refreshFlags() }
+    /** Al terminar, el botón se oculta salvo que el usuario lo quiera siempre visible. */
+    fun onEngineFinished() { panel?.let { if (Repo.store(this).settings.floatingAlways) it.refreshFlags() else it.hide() } }
 
-    fun reloadPanel() { panel?.hide(); panel = FloatingPanel(this).also { it.show() } }
+    fun reloadPanel() {
+        panel?.hide()
+        panel = FloatingPanel(this).also { if (Repo.store(this).settings.floatingAlways || engine.isBusy) it.show() }
+    }
 
     fun startCapture(onPoint: (Int, Int) -> Unit) { panel?.capture(onPoint) }
 

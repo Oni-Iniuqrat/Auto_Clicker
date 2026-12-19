@@ -17,6 +17,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Pantalla principal con secciones desplegables coloreadas con la misma gama que el menú flotante.
 - La guía de configuración incluye el botón "Abrir información de la app" (menú ⋮ → Permitir ajustes restringidos).
 
+### Cambiado (AppAndroid, segunda prueba de campo)
+- Botón flotante propio estilo AnyDesk: se pega al borde y abre un menú radial con iconos (iniciar/pausar, detener,
+  emergencia, abrir app). *Simular* queda solo en la app.
+- El botón aparece solo durante la ejecución, salvo que se active "Botón flotante siempre visible" (la ayuda lo recomienda
+  al abrir la app por primera vez).
+- Los toques automáticos que caen sobre el botón lo atraviesan en vez de activarlo, así que ya no interrumpen la ejecución.
+- Barra superior con iconos ⓘ Ayuda, ⚙ Configuración y ♿ Accesibilidad; icono 🗑 para eliminar todos los puntos.
+
 ## [3.0.0] - 2026-12-17
 
 ### Añadido

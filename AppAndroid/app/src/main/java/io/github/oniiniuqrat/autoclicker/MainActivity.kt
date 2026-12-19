@@ -42,6 +42,9 @@ class MainActivity : Activity() {
     private lateinit var col: LinearLayout
     private lateinit var page: LinearLayout
     private var accent = Color.parseColor(FloatingPanel.C_GRAY)
+    private lateinit var scroll: ScrollView
+    private var lastHeader: TextView? = null
+    private lateinit var settingsHeader: TextView
     private lateinit var serviceText: TextView
     private lateinit var liveText: TextView
     private lateinit var profileSpinner: Spinner
@@ -59,9 +62,11 @@ class MainActivity : Activity() {
         profile = store.ensureProfiles()
         page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(32)) }
         col = page
-        setContentView(ScrollView(this).apply { addView(page) })
+        scroll = ScrollView(this).apply { addView(page) }
+        setContentView(scroll)
         buildService(); buildProfile(); buildExecution(); buildPoints(); buildControls(); buildSettings()
         showProfile()
+        if (!store.settings.helpShown) { store.settings.helpShown = true; store.saveSettings(); guide() }
     }
 
     override fun onResume() { super.onResume(); ui.post(tick) }
@@ -80,6 +85,7 @@ class MainActivity : Activity() {
             mark()
             setOnClickListener { body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE; mark() }
         }
+        lastHeader = header
         page.addView(header, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
         page.addView(body)
         col = body
@@ -108,12 +114,26 @@ class MainActivity : Activity() {
     private val svc get() = ClickService.instance
 
     // ------------------------------------------------------------- servicio
+    /** Barra superior: título e iconos de Ayuda, Configuración y Accesibilidad. */
     private fun buildService() {
-        TextView(this).apply { text = "AutoClicker Secure"; textSize = 24f }.also { col.addView(it) }
+        fun icon(t: String, desc: String, f: () -> Unit) = TextView(this).apply {
+            text = t; textSize = 22f; gravity = android.view.Gravity.CENTER; contentDescription = desc
+            setPadding(dp(10), dp(6), dp(10), dp(6)); setOnClickListener { guard(f) }
+        }
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(TextView(this@MainActivity).apply { text = "AutoClicker Secure"; textSize = 22f }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(icon("ⓘ", "Ayuda") { guide() })
+            addView(icon("⚙", "Configuración") {
+                if (!settingsBodyVisible()) settingsHeader.performClick()
+                scroll.post { scroll.smoothScrollTo(0, settingsHeader.top) }
+            })
+            addView(icon("♿", "Ajustes de accesibilidad") { startActivity(Intent(SysSettings.ACTION_ACCESSIBILITY_SETTINGS)) })
+        }.also { col.addView(it) }
         serviceText = label("")
-        row(button("Activar accesibilidad") { startActivity(Intent(SysSettings.ACTION_ACCESSIBILITY_SETTINGS)) },
-            button("Guía Android 13 / MIUI") { guide() })
     }
+
+    private fun settingsBodyVisible() = settingsHeader.text.startsWith("▾")
 
     private fun guide() = AlertDialog.Builder(this).setTitle("Configuración necesaria").setMessage(
         """
@@ -124,7 +144,9 @@ class MainActivity : Activity() {
            • Ahorro de batería: "Sin restricciones".
            • Otros permisos: "Mostrar ventanas emergentes mientras se ejecuta en segundo plano".
            • En Recientes, mantenga pulsada la app y toque el candado.
-        4. Control por volumen (con el motor activo): mantener volumen-abajo 1 s = detener; doble pulsación = pausar/reanudar. Una pulsación normal baja el volumen como siempre.
+        4. Botón flotante (recomendado): active "Botón flotante siempre visible" en Configuración (⚙) para iniciar desde cualquier app. Si está desactivado, el botón aparece solo mientras se ejecuta. Arrástrelo a cualquier borde; al tocarlo se abre su menú: ▶/❚❚ iniciar o pausar, ■ detener, ⚠ emergencia, ⤢ abrir la app.
+           El escudo que Android pone en el borde (acceso directo de accesibilidad) no es necesario: puede quitarlo en Ajustes > Accesibilidad > AutoClicker Secure > Acceso directo.
+        5. Control por volumen (con el motor activo): mantener volumen-abajo 1 s = detener; doble pulsación = pausar/reanudar. Una pulsación normal baja el volumen como siempre.
         La app no tiene acceso a Internet ni lee el contenido de la pantalla.
         """.trimIndent()).setPositiveButton("Entendido", null)
         .setNeutralButton("Abrir información de la app") { _, _ ->
@@ -222,7 +244,12 @@ class MainActivity : Activity() {
     // --------------------------------------------------------------- puntos
     private fun buildPoints() {
         section("Puntos", FloatingPanel.C_ORANGE)
-        row(button("Capturar tocando la pantalla") { capture() }, button("Agregar manual") { addManual() })
+        row(button("Capturar tocando la pantalla") { capture() }, button("Agregar manual") { addManual() },
+            button("🗑") {
+                if (profile.points.isEmpty()) return@button
+                confirm("¿Eliminar los ${profile.points.size} puntos del perfil '${profile.name}'?") { profile.points.clear(); store.save(profile); refreshPoints() }
+            }.apply { contentDescription = "Eliminar todos los puntos" })
+            .getChildAt(2).layoutParams = LinearLayout.LayoutParams(dp(56), ViewGroup.LayoutParams.WRAP_CONTENT)
         pointsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }.also { col.addView(it) }
     }
 
@@ -312,7 +339,7 @@ class MainActivity : Activity() {
 
     private fun refreshLive() {
         val s = svc
-        serviceText.text = if (s != null) "Servicio de accesibilidad: ACTIVO" else "Servicio de accesibilidad: inactivo (pulse \"Activar accesibilidad\")"
+        serviceText.text = if (s != null) "Servicio de accesibilidad: ACTIVO" else "Servicio de accesibilidad: inactivo (toque ♿ arriba)"
         if (s == null) { liveText.text = ""; return }
         val e = s.engine
         val rem = e.sessionRemainingMs()
@@ -327,6 +354,7 @@ class MainActivity : Activity() {
     // -------------------------------------------------------- configuración
     private fun buildSettings() {
         section("Configuración", FloatingPanel.C_GRAY, open = false)
+        settingsHeader = lastHeader!!
         val st = store.settings
         label("Opacidad del botón flotante")
         col.addView(SeekBar(this).apply {
@@ -340,6 +368,7 @@ class MainActivity : Activity() {
         fun check(t: String, v: Boolean, set: (Boolean) -> Unit) = col.addView(CheckBox(this).apply {
             text = t; isChecked = v; setOnCheckedChangeListener { _, c -> set(c); store.saveSettings(); svc?.reloadPanel() }
         })
+        check("Botón flotante siempre visible (recomendado; si no, solo durante la ejecución)", st.floatingAlways) { st.floatingAlways = it }
         check("Mantener la pantalla encendida mientras el panel está visible", st.keepScreenOn) { st.keepScreenOn = it }
         check("Control con la tecla de volumen (solo con el motor activo)", st.volumeControls) { st.volumeControls = it }
         check("Confirmar ejecución sin límites", st.confirmInfinite) { st.confirmInfinite = it }

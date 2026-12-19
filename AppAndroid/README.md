@@ -36,14 +36,18 @@ La app tiene el botón **"Guía Android 13 / MIUI"** con estos mismos pasos.
 
 ### Durante la ejecución
 
-- **Botón flotante** (arrastrable, semitransparente): inactivo muestra el **icono de la app**; activo cambia de color:
-  azul = espera inicial, verde = ejecutando, naranja = pausado. Al tocarlo **despliega su propio menú** hacia arriba si está
-  en la mitad inferior de la pantalla, o hacia abajo si está en la superior, alineado al lado donde esté el botón. El menú
-  muestra el estado (ciclos, toques, ms hasta el siguiente toque, tiempo restante) y los botones Iniciar (verde), Simular
-  (azul), Pausar/Reanudar (naranja), Detener (rojo), Parada de emergencia (rojo oscuro), Contraer menú y Abrir AutoClicker.
-  Al terminar aparece un aviso con el motivo y el total de ciclos y toques.
-- El escudo pegado al borde de la pantalla es el **acceso directo de accesibilidad de Android**, no el botón de la app. Se puede
-  quitar en Ajustes → Accesibilidad → AutoClicker Secure → Acceso directo.
+- **Botón flotante** (estilo AnyDesk / grabador de Xiaomi): se pega al borde izquierdo o derecho, es arrastrable y
+  semitransparente. Inactivo muestra el **icono de la app**; activo, el color del estado (azul espera, verde ejecutando,
+  naranja pausa). Al tocarlo abre un **menú radial** hacia el centro con lo básico: ▶/❚❚ iniciar o pausar, ■ detener,
+  ⚠ emergencia, ⤢ abrir la app, y el estado (ciclos, toques, tiempo restante en ms). *Simular* está solo en la app.
+- Por defecto el botón aparece **solo durante la ejecución**. Para iniciar desde cualquier app, active en ⚙ Configuración
+  "Botón flotante siempre visible" (la ayuda lo recomienda la primera vez).
+- Si un punto queda debajo del botón o de su menú, el toque automático **lo atraviesa** y llega a la app de abajo
+  (no pausa ni detiene la ejecución).
+- El escudo pegado al borde es el **acceso directo de accesibilidad de Android**; no es necesario. Se quita en
+  Ajustes → Accesibilidad → AutoClicker Secure → Acceso directo.
+- Barra superior de la app: **ⓘ** ayuda, **⚙** configuración, **♿** ajustes de accesibilidad. En Puntos, **🗑** elimina todos
+  (con confirmación).
 - La pantalla principal usa la misma gama de colores: Perfil (azul), Ejecución (verde), Puntos (naranja), Control (rojo) y
   Configuración (gris). Cada sección se despliega o se contrae tocando su título.
 - **Tecla de volumen** (solo con el motor activo y si está habilitado en Configuración):

@@ -11,11 +11,14 @@ data class Settings(
     var overlayAlpha: Float = 0.75f,
     var keepScreenOn: Boolean = true,
     var volumeControls: Boolean = true,
+    var floatingAlways: Boolean = false,
+    var helpShown: Boolean = false,
     var safetyMaxCycles: Long = 1_000_000,
     var confirmInfinite: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject().put("ActiveProfile", activeProfile).put("OverlayAlpha", overlayAlpha.toDouble())
         .put("KeepScreenOn", keepScreenOn).put("VolumeControls", volumeControls)
+        .put("FloatingAlways", floatingAlways).put("HelpShown", helpShown)
         .put("SafetyMaxCycles", safetyMaxCycles).put("ConfirmInfinite", confirmInfinite)
 
     companion object {
@@ -24,6 +27,8 @@ data class Settings(
             overlayAlpha = o.optDouble("OverlayAlpha", 0.75).toFloat().coerceIn(0.2f, 1f),
             keepScreenOn = o.optBoolean("KeepScreenOn", true),
             volumeControls = o.optBoolean("VolumeControls", true),
+            floatingAlways = o.optBoolean("FloatingAlways", false),
+            helpShown = o.optBoolean("HelpShown", false),
             safetyMaxCycles = o.optLong("SafetyMaxCycles", 1_000_000).coerceIn(1, 1_000_000_000),
             confirmInfinite = o.optBoolean("ConfirmInfinite", true),
         )
