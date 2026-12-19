@@ -29,8 +29,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - El botón flotante aparece solo al iniciar o simular y se oculta al terminar; se quita la opción "siempre visible".
 - El botón vuelve a moverse libremente (ya no se pega al borde); el menú en semicírculo se abre hacia el centro.
 - La ayuda explica cómo quitar el acceso directo de accesibilidad de Android, que la app no puede retirar.
-- Nueva prueba en emulador `tapOnFloatingButtonDoesNotInterrupt`: 5 toques automáticos sobre el botón flotante no abren el
-  menú ni interrumpen la ejecución.
+- Corregido: un toque automático sobre el botón flotante abría su menú, porque desactivar el botón llegaba tarde. Ahora el
+  botón ignora la entrada mientras el motor envía un toque que cae sobre él. Lo detectó y lo verifica la prueba en emulador
+  `tapOnFloatingButtonDoesNotInterrupt`: 5 toques sobre el botón no abren el menú ni interrumpen la ejecución.
 
 ## [3.0.0] - 2026-12-17
 

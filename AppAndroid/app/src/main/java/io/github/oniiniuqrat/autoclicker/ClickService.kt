@@ -31,7 +31,7 @@ class ClickService : AccessibilityService() {
         @Volatile var instance: ClickService? = null
             private set
         const val TAP_STROKE_MS = 40L
-        private const val PASS_THROUGH_MS = 30L
+        private const val PASS_THROUGH_MS = 50L
         private const val LONG_PRESS_MS = 1000L
         private const val DOUBLE_PRESS_MS = 400L
     }
@@ -100,10 +100,13 @@ class ClickService : AccessibilityService() {
         // Si el punto cae sobre el botón flotante, la ventana se vuelve transparente al toque.
         val p = panel
         val through = p != null && p.covers(x, y)
-        if (through) { main.post { p!!.passThrough(true) }; Thread.sleep(PASS_THROUGH_MS) }
+        if (through) {
+            p!!.ignoreTouchUntil = android.os.SystemClock.uptimeMillis() + PASS_THROUGH_MS + durationMs + 300
+            main.post { p.passThrough(true) }; Thread.sleep(PASS_THROUGH_MS)
+        }
         main.post { if (!dispatchGesture(g, cb, null)) latch.countDown() }
         latch.await(durationMs + 2000, TimeUnit.MILLISECONDS)
-        if (through) main.post { p!!.passThrough(false) }
+        if (through) main.post { p!!.passThrough(false) }   // el bloqueo de toques caduca solo
         return ok
     }
 

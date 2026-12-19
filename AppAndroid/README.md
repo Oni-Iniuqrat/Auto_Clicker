@@ -41,7 +41,7 @@ La app tiene el botón **"Guía Android 13 / MIUI"** con estos mismos pasos.
   pausa). Al tocarlo abre un **menú en semicírculo** hacia el centro de la pantalla: ▶/❚❚ reanudar o pausar, ■ detener,
   ⚠ emergencia, ⤢ abrir la app, y el estado (ciclos, toques, tiempo restante en ms).
 - Si un punto queda debajo del botón o de su menú, el toque automático **lo atraviesa** y llega a la app de abajo
-  (no abre el menú, ni pausa ni detiene la ejecución; lo comprueba la prueba en emulador
+  (el botón ignora ese toque: no abre el menú, ni pausa ni detiene la ejecución; lo comprueba la prueba en emulador
   `tapOnFloatingButtonDoesNotInterrupt`).
 - El escudo pegado al borde es el **acceso directo de accesibilidad de Android**: lo crea el sistema y la app no puede
   quitarlo. Desactívelo en Ajustes → Accesibilidad → AutoClicker Secure → "Acceso directo" (en MIUI también puede

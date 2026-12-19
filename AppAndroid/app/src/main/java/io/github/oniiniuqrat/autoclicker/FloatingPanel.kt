@@ -30,7 +30,12 @@ class FloatingPanel(private val svc: ClickService) {
     private val dp = svc.resources.displayMetrics.density
     private val fabSize = (52 * dp).toInt()
     private val radius = (165 * dp).toInt()
-    private val root = FrameLayout(svc)
+    /** Hasta este instante (uptime) se ignoran los toques: los está enviando el propio motor. */
+    @Volatile var ignoreTouchUntil = 0L
+    private val root = object : FrameLayout(svc) {
+        override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
+            if (android.os.SystemClock.uptimeMillis() < ignoreTouchUntil) true else super.dispatchTouchEvent(ev)
+    }
     private val disc = View(svc)
     private val fab = TextView(svc)
     private val fabOval = GradientDrawable().apply { shape = GradientDrawable.OVAL }
