@@ -122,10 +122,10 @@ class RealTapTest {
                 val loc = IntArray(2); a.target.getLocationOnScreen(loc)
                 cx = loc[0] + a.target.width / 2f; cy = loc[1] + a.target.height / 2f
             }
-            var recorded: List<LongArray>? = null
-            svc!!.main.post { svc.startMacro { recorded = it } }
+            val recorded = java.util.concurrent.atomic.AtomicReference<List<LongArray>?>(null)
+            svc!!.main.post { svc.startMacro { recorded.set(it) } }
             Thread.sleep(1000)
-            val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
+            val ua = InstrumentationRegistry.getInstrumentation().getUiAutomation(android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
             val t = android.os.SystemClock.uptimeMillis()
             val down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0)
             val up = android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, cx, cy, 0)
@@ -134,7 +134,7 @@ class RealTapTest {
             Thread.sleep(1500)
             svc.finishMacroForTest()
             Thread.sleep(800)
-            assertEquals("Acciones grabadas", 1, recorded?.size ?: -1)
+            assertEquals("Acciones grabadas", 1, recorded.get()?.size ?: -1)
             assertEquals("El toque debe llegar al botón de la app de abajo", 1, act!!.taps.get())
         }
     }
