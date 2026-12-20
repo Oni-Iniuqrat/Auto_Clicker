@@ -138,7 +138,8 @@ Auto_Clicker/
 │                           validation, backends/{x11, macos, ydotool, dummy}) + tests/
 ├── AppDeb/                 Linux: autoclicker.sh, build.sh, packaging/ (.desktop, control)
 ├── AppMac/                 macOS: AutoClicker.command, build.sh, packaging/ (Info.plist, launcher)
-├── AppAndroid/             Android: app Kotlin (Gradle), pruebas, fastlane/ (F-Droid), manual en README
+├── AppAndroid/             Android: app Kotlin (Gradle), pruebas, plantilla F-Droid, manual en README
+├── fastlane/               ficha de la app Android para F-Droid (descripciones, icono, cambios por versión)
 ├── Security/               Capa de seguridad: integrity/ privacy/ network/ isolation/ distribution/
 ├── shared/                 profile.schema.json, perfiles de ejemplo, icono
 ├── docs/                   Arquitectura, guía de uso, pruebas, historia, prompt maestro

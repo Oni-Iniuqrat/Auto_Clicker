@@ -7,7 +7,7 @@
 
 Set-StrictMode -Version 2.0
 
-$script:AcVersion  = '3.0.0'
+$script:AcVersion  = '3.1.0'
 $script:AcProduct  = 'AutoClicker Secure Portable'
 $script:AcLogBuffer = New-Object System.Collections.Generic.List[string]
 $script:AcPaths    = $null

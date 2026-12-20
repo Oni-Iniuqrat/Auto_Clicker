@@ -1,0 +1,1 @@
+Deslizamientos (capturados o con flechas), captura de macros con sus tiempos, botón flotante tipo AnyDesk, eliminar todos los puntos y la interfaz responde mientras se graba una macro.

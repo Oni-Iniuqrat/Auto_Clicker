@@ -62,7 +62,7 @@ jobs:
         run: |
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
           APK=AppAndroid/app/build/outputs/apk/release/app-release.apk
-          OUT="AutoClicker-Secure-3.0.0-Android-${AC_SIGNING}.apk"
+          OUT="AutoClicker-Secure-$(cat VERSION)-Android-${AC_SIGNING}.apk"
           cp "$APK" "$OUT"
           "$APKSIGNER" verify --verbose --print-certs "$OUT"
           sha256sum "$OUT" | tee "$OUT.sha256"

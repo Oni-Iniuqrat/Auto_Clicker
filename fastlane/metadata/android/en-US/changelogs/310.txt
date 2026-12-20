@@ -1,0 +1,1 @@
+Swipes (captured or with arrows), macro recording with timings, AnyDesk-style floating button, delete all points, and the screen keeps responding while a macro is recorded.

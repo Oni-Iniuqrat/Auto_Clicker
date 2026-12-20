@@ -1,0 +1,150 @@
+# Publicación (Capa 5): al subir una etiqueta vX.Y.Z construye los paquetes de las cuatro versiones en sus
+# sistemas, los verifica y crea un BORRADOR de versión en GitHub Releases con SHA256SUMS y las notas del
+# CHANGELOG. El mantenedor revisa el borrador y pulsa "Publish release".
+# El APK de una versión exige la firma DEFINITIVA (secretos AC_KEYSTORE_*): sin ella el flujo se detiene.
+name: Publicación
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Etiqueta y VERSION coinciden
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con VERSION ($V)."; exit 1
+          fi
+          grep -q "^## \[$V\]" CHANGELOG.md || { echo "::error::CHANGELOG.md no tiene la sección [$V]."; exit 1; }
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Paquete Windows
+    needs: check
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruebas
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File App\tests\Run-Tests.ps1 -SkipE2E
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Construir y verificar el paquete
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File Security\distribution\Build-WindowsRelease.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $stage = Get-ChildItem dist\staging -Directory | Select-Object -First 1
+          powershell -NoProfile -ExecutionPolicy Bypass -File Security\integrity\Test-Manifest.ps1 -Path $stage.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with: { name: rel-windows, path: "dist/*.zip" }
+
+  unix:
+    name: Paquetes Linux y macOS
+    needs: check
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Pruebas, capa de seguridad y paquetes
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-tk
+          python -m unittest discover -s Core-Py/tests
+          python Security/run_all.py --build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rel-unix
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+            dist/*macOS*.zip
+            dist/*macos*.zip
+
+  android:
+    name: APK Android (firma definitiva)
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13" }
+      - name: Clave definitiva (obligatoria para publicar)
+        env:
+          KS_B64: ${{ secrets.AC_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.AC_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.AC_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.AC_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ] || [ -z "$KS_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::Faltan los secretos de firma definitiva (AppAndroid/README.md, sección 4)."; exit 1
+          fi
+          KS="$RUNNER_TEMP/release.jks"
+          echo "$KS_B64" | base64 -d > "$KS"
+          { echo "AC_KEYSTORE_PATH=$KS"; echo "AC_KEYSTORE_PASSWORD=$KS_PASS"; echo "AC_KEY_ALIAS=$KS_ALIAS"; echo "AC_KEY_PASSWORD=$KEY_PASS"; } >> "$GITHUB_ENV"
+      - name: Compilar y probar
+        working-directory: AppAndroid
+        run: gradle --no-daemon testDebugUnitTest lintRelease assembleRelease
+      - name: Permisos, firma y huella del certificado
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)"
+          APK=AppAndroid/app/build/outputs/apk/release/app-release.apk
+          "${BT}aapt2" dump permissions "$APK" | python3 Security/privacy/check_apk_permissions.py
+          OUT="AutoClicker-Secure-${{ needs.check.outputs.version }}-Android.apk"
+          cp "$APK" "$OUT"
+          "${BT}apksigner" verify --verbose --print-certs "$OUT" | tee apk-cert.txt
+          grep -q "CN=AutoClicker Secure PRUEBA" apk-cert.txt && { echo "::error::El APK tiene la firma de prueba."; exit 1; }
+          rm -f "$AC_KEYSTORE_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rel-android
+          path: |
+            AutoClicker-Secure-*-Android.apk
+            apk-cert.txt
+
+  publish:
+    name: Borrador de versión
+    needs: [check, windows, unix, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: out, pattern: "rel-*", merge-multiple: true }
+      - name: Sumas SHA-256 y notas
+        run: |
+          V="${{ needs.check.outputs.version }}"
+          cd out
+          CERT="$(grep -m1 'certificate SHA-256 digest' apk-cert.txt | sed 's/.*digest: //')"
+          rm -f apk-cert.txt
+          sha256sum * > SHA256SUMS
+          cd ..
+          awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {if (f) exit} f' CHANGELOG.md > notes.md
+          {
+            echo ""
+            echo "## Verificación"
+            echo ""
+            echo "- Sumas SHA-256 de todos los archivos: \`SHA256SUMS\` (\`sha256sum -c SHA256SUMS\`)."
+            echo "- Huella SHA-256 del certificado del APK: \`$CERT\`"
+            echo "- Integridad de los archivos de cada paquete: manifiesto incluido (Security/integrity)."
+          } >> notes.md
+      - name: Crear borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag \
+            --title "AutoClicker Secure Portable $GITHUB_REF_NAME" --notes-file notes.md

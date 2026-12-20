@@ -4,7 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [3.1.0] - 2026-12-20
+
 ### Añadido
+- Flujo de **publicación** (`.github/workflows/release.yml`): al subir la etiqueta `vX.Y.Z` construye y verifica los
+  paquetes de Windows, Linux, macOS y Android (APK con firma definitiva obligatoria) y crea un **borrador** de versión con
+  `SHA256SUMS`, las notas de este registro y la huella del certificado del APK. Guía: `docs/RELEASING.md`.
 - **AppAndroid**: versión Android 8.0–16 en Kotlin sin dependencias ni permisos (`<uses-permission>`): servicio de
   accesibilidad, toques sencillo/doble/largo, tiempos en ms, botón flotante con menú, control por tecla de volumen, pantalla
   encendida, perfiles JSON compatibles, CI con emulador (toques reales), firma de prueba/definitiva y ficha F‑Droid.
