@@ -133,7 +133,7 @@ privativas) y la firma con su clave.
 2. Publique una versión con etiqueta en GitHub (por ejemplo `v3.0.0`); el `versionCode` (300) y la descripción ya están en
    `fastlane/metadata/android/` en la raíz del repositorio (donde F‑Droid la busca).
 3. En GitLab, haga *fork* de `fdroid/fdroiddata`, cree el archivo `metadata/io.github.oniiniuqrat.autoclicker.yml` a partir
-   de [`fdroid/io.github.oniiniuqrat.autoclicker.yml`](fdroid/io.github.oniiniuqrat.autoclicker.yml) y abra una *merge request*
+   de [`fdroid/io.github.oniiniuqrat.autoclicker.yml`](fdroid/io.github.oniiniuqrat.autoclicker.yml) (requisitos y texto sugerido en [docs/FDROID.md](../docs/FDROID.md)) y abra una *merge request*
    titulada **"New app: AutoClicker Secure"**, indicando que usted es el autor.
 4. Responda a las revisiones de los mantenedores. La aprobación puede tardar desde días hasta semanas.
 

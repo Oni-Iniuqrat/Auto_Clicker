@@ -211,3 +211,9 @@ en sus condiciones de uso. La aplicación nunca hace clic en avisos de UAC ni en
 
 [Código de conducta](CODE_OF_CONDUCT.md) · [Cómo contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) ·
 [Accesibilidad](ACCESSIBILITY.md)
+
+## Contacto
+
+- Errores y propuestas: [issues de GitHub](https://github.com/Oni-Iniuqrat/Auto_Clicker/issues) (con plantillas).
+- Vulnerabilidades: aviso privado de seguridad, ver [SECURITY.md](SECURITY.md).
+- Autor y mantenedor: [Oni-Iniuqrat](https://github.com/Oni-Iniuqrat) en GitHub.

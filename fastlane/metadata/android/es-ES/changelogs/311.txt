@@ -1,0 +1,1 @@
+Corrección: al grabar una macro, un gesto reproducido podía grabarse dos veces. Ficha con capturas de pantalla.

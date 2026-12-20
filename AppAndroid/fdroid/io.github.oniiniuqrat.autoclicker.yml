@@ -1,26 +1,32 @@
-# Plantilla para fdroiddata (gitlab.com/fdroid/fdroiddata → metadata/io.github.oniiniuqrat.autoclicker.yml)
-# Revise los campos con el commit/etiqueta real antes de abrir la merge request.
+# Metadatos para fdroiddata (gitlab.com/fdroid/fdroiddata → metadata/io.github.oniiniuqrat.autoclicker.yml)
 Categories:
   - System
 License: MIT
 AuthorName: Oni-Iniuqrat
+WebSite: https://github.com/Oni-Iniuqrat/Auto_Clicker
 SourceCode: https://github.com/Oni-Iniuqrat/Auto_Clicker
 IssueTracker: https://github.com/Oni-Iniuqrat/Auto_Clicker/issues
+Changelog: https://github.com/Oni-Iniuqrat/Auto_Clicker/blob/main/CHANGELOG.md
 
 AutoName: AutoClicker Secure
 
 RepoType: git
 Repo: https://github.com/Oni-Iniuqrat/Auto_Clicker.git
+# Compilación reproducible: F-Droid compila la etiqueta y, si su APK coincide con el publicado en GitHub Releases
+# (salvo la firma), distribuye el APK con la firma del autor.
+Binaries: https://github.com/Oni-Iniuqrat/Auto_Clicker/releases/download/v%v/AutoClicker-Secure-%v-Android.apk
 
 Builds:
-  - versionName: 3.1.0
-    versionCode: 310
-    commit: v3.1.0
+  - versionName: 3.1.1
+    versionCode: 311
+    commit: v3.1.1
     subdir: AppAndroid/app
     gradle:
       - yes
 
+AllowedAPKSigningKeys: 2d75ee6ed79006063e2175ff043a2def14be649ac8c0d21679ebe622a17104b5
+
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 3.1.0
-CurrentVersionCode: 310
+CurrentVersion: 3.1.1
+CurrentVersionCode: 311

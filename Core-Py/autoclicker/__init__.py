@@ -5,6 +5,6 @@ bibliotecas del sistema cargadas con ctypes (libX11/libXtst en Linux,
 CoreGraphics en macOS).
 """
 
-__version__ = "3.1.0"
+__version__ = "3.1.1"
 PRODUCT = "AutoClicker Secure Portable"
 REPO_URL = "https://github.com/Oni-Iniuqrat/Auto_Clicker"

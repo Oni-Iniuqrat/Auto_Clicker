@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+## [3.1.1] - 2026-12-20
+
+### Corregido
+- Android, *Capturar macro*: si el sistema tardaba en dejar pasar los toques, el gesto reproducido volvía a la capa y se
+  grababa dos veces (podía repetirse). Ahora la capa no graba mientras reproduce, y reintenta el gesto (máx. 3) cuando ya
+  lo deja pasar. Lo detectó la prueba en emulador con pantalla 1080×2400.
+
+### Añadido
+- F‑Droid: capturas de pantalla en `fastlane/metadata/android/en-US/images/phoneScreenshots`, generadas en el emulador por
+  la prueba `ScreenshotTest`; metadatos completos (`Binaries`, `AllowedAPKSigningKeys`, `Changelog`, `WebSite`) y la guía
+  `docs/FDROID.md` con el estado de cada requisito.
+- CI de Android: trabajo *Compilación reproducible*, que compila el APK dos veces de forma independiente y exige que salgan
+  idénticos. Resultado: idénticos byte a byte.
+- README: sección *Contacto*.
+
 ## [3.1.0] - 2026-12-20
 
 ### Añadido

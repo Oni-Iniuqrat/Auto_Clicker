@@ -1,0 +1,1 @@
+Fix: while recording a macro, a replayed gesture could be recorded twice. Store listing with screenshots.
