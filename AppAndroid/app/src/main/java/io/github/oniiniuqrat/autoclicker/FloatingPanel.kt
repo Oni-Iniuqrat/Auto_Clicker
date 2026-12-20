@@ -317,21 +317,31 @@ class FloatingPanel(private val svc: ClickService) {
             lp.flags = if (on) lp.flags and f.inv() else lp.flags or f
             if (!done) runCatching { wm.updateViewLayout(layer, lp) }
         }
+        // Mientras se reproduce un gesto la capa no graba. Si el gesto reproducido llega a la capa (el sistema aún no
+        // aplicó FLAG_NOT_TOUCHABLE), se descarta y se reintenta (máx. 3) cuando la capa ya deja pasar los toques.
+        var replaying = false
+        var bounced = false
+        var tries = 0
+        fun replayNow(ev: LongArray) {
+            bounced = false
+            svc.replay(ev[0].toInt(), ev[1].toInt(), ev[3].toInt(), ev[4].toInt(), ev[5] - ev[2]) {
+                svc.main.postDelayed({
+                    if (bounced && tries < 3) { tries++; replayNow(ev) }
+                    else { replaying = false; touchable(true) }
+                }, 120)
+            }
+        }
         layer.setOnTouchListener { _, e ->
             when (e.action) {
-                MotionEvent.ACTION_DOWN -> d = longArrayOf(e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
-                MotionEvent.ACTION_UP -> {
+                MotionEvent.ACTION_DOWN -> if (replaying) bounced = true else d = longArrayOf(e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
+                MotionEvent.ACTION_UP -> if (!replaying) {
                     val ev = longArrayOf(d[0], d[1], d[2], e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
                     events += ev
                     hint.text = "● Grabando macro · acciones: ${events.size}\nCada gesto se repite al soltar"
                     svc.main.removeCallbacks(close); svc.main.postDelayed(close, 600_000)
-                    // La capa deja pasar el toque y el gesto se repite sobre la app de abajo
+                    replaying = true; tries = 0
                     touchable(false)
-                    svc.main.postDelayed({
-                        svc.replay(ev[0].toInt(), ev[1].toInt(), ev[3].toInt(), ev[4].toInt(), ev[5] - ev[2]) {
-                            svc.main.postDelayed({ touchable(true) }, 50)
-                        }
-                    }, 80)
+                    svc.main.postDelayed({ replayNow(ev) }, 80)
                 }
             }
             true
