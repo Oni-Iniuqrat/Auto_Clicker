@@ -34,9 +34,8 @@ class ScreenshotTest {
     private fun shot(name: String) {
         Thread.sleep(1200)
         val bmp = ua.takeScreenshot() ?: return
-        val small = Bitmap.createScaledBitmap(bmp, bmp.width / 2, bmp.height / 2, true)
         val out = ByteArrayOutputStream()
-        small.compress(Bitmap.CompressFormat.PNG, 100, out)
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
         Log.i("ACSHOT", "BEGIN $name")
         Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP).chunked(3000).forEach { Log.i("ACSHOT", it) }
         Log.i("ACSHOT", "END $name")
