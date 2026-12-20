@@ -103,12 +103,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            adb logcat -G 16M
-            adb logcat -c
             cd AppAndroid && gradle --no-daemon connectedDebugAndroidTest
-            adb logcat -d -v raw -s ACSHOT:I > acshot.txt || true
-            echo "Capturas: $(grep -c '^BEGIN' acshot.txt || true)"
-            cat acshot.txt
+            adb pull /data/local/tmp/acshots acshots || true
+            for f in acshots/*.png; do echo "BEGIN $(basename "$f" .png)"; base64 -w 3000 "$f"; echo "END $(basename "$f" .png)"; done
 
   reproducible:
     name: Compilación reproducible (dos compilaciones independientes)

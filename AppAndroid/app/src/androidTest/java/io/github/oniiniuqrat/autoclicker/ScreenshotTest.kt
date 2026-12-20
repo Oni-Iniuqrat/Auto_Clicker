@@ -3,7 +3,6 @@ package io.github.oniiniuqrat.autoclicker
 import android.accessibilityservice.AccessibilityService
 import android.app.UiAutomation
 import android.graphics.Bitmap
-import android.util.Base64
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -20,7 +19,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Genera las capturas de la ficha F-Droid (fastlane/metadata/android/en-US/images/phoneScreenshots) en el emulador.
- * Cada PNG sale por logcat (etiqueta ACSHOT, en base64) y la CI la imprime en su registro.
+ * Cada PNG se guarda en /data/local/tmp/acshots; la CI lo descarga y lo imprime en base64 en su registro.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenshotTest {
@@ -31,14 +30,17 @@ class ScreenshotTest {
         android.os.ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(cmd)).use { it.readBytes() }
     }
 
+    /** Guarda la captura en /data/local/tmp/acshots (sobrevive a la desinstalación); la CI la descarga con adb pull. */
     private fun shot(name: String) {
         Thread.sleep(1200)
         val bmp = ua.takeScreenshot() ?: return
         val out = ByteArrayOutputStream()
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-        Log.i("ACSHOT", "BEGIN $name")
-        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP).chunked(3000).forEach { Log.i("ACSHOT", it) }
-        Log.i("ACSHOT", "END $name")
+        shell("mkdir -p /data/local/tmp/acshots")
+        val io = ua.executeShellCommandRw("dd of=/data/local/tmp/acshots/$name.png")
+        android.os.ParcelFileDescriptor.AutoCloseOutputStream(io[1]).use { it.write(out.toByteArray()) }
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(io[0]).use { it.readBytes() }
+        Log.i("ACSHOT", "$name: ${out.size()} bytes")
     }
 
     private fun find(v: View, text: String): View? {
