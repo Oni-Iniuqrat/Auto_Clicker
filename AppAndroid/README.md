@@ -108,8 +108,18 @@ si un punto queda fuera de la pantalla.
    | `AC_KEY_PASSWORD` | contraseña de la clave (con PKCS12 es la misma) |
 
 6. Ejecute el flujo **Actions → Android → Run workflow**. El APK resultante se llamará `…-Android-definitiva.apk`.
-7. Anote la **huella del certificado** que imprime el paso "Verificar firma" (`certificate SHA-256 digest`). Publíquela en el
-   README o en las notas de versión: así los usuarios pueden comprobar que el APK es suyo.
+7. Anote la **huella del certificado**: en *Actions → Android → (ejecución) → Compilar… → Verificar firma y calcular
+   SHA-256*, busque la línea `V3.0 Signer: certificate SHA-256 digest: …` (en versiones antiguas de las herramientas de
+   Android aparece como `Signer #1 certificate SHA-256 digest`). La huella es pública: permite comprobar que el APK es suyo.
+
+**Huella oficial del certificado de AutoClicker Secure (SHA-256):**
+
+```
+2d75ee6ed79006063e2175ff043a2def14be649ac8c0d21679ebe622a17104b5
+```
+
+Un APK descargado de GitHub Releases se comprueba con `apksigner verify --print-certs AutoClicker-Secure-*-Android.apk`:
+la huella SHA-256 debe coincidir. Los APK de F‑Droid llevan la firma de F‑Droid, que es distinta.
 
 Los secretos de GitHub están cifrados, no aparecen en los registros y no se exponen a *pull requests* de terceros. La CI borra
 el archivo de clave temporal al terminar cada ejecución.
