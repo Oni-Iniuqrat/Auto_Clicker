@@ -1,0 +1,24 @@
+name: Proponer una mejora
+description: Una función nueva o un cambio en una existente.
+title: "[Mejora] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: ¿Qué necesidad o problema resuelve?
+    validations: { required: true }
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+      description: Cómo debería funcionar, para qué versiones (Windows, Linux, macOS, Android).
+    validations: { required: true }
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Principios del proyecto
+      description: Ver CODE_OF_CONDUCT.md (uso responsable) y SECURITY.md.
+      options:
+        - label: La propuesta no añade conexiones de red, telemetría, ejecución oculta, persistencia ni permisos invasivos.
+          required: true

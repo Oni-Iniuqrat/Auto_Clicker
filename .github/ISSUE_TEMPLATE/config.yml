@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar una vulnerabilidad de seguridad (privado)
+    url: https://github.com/Oni-Iniuqrat/Auto_Clicker/security/advisories/new
+    about: No publique vulnerabilidades en un issue. Use el aviso privado de seguridad (ver SECURITY.md).
+  - name: Guía de uso
+    url: https://github.com/Oni-Iniuqrat/Auto_Clicker/blob/main/docs/USER-GUIDE.md
+    about: Revise la guía antes de abrir un issue.

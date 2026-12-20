@@ -1,0 +1,21 @@
+name: Barrera de accesibilidad
+description: Algo de la app no se puede usar con lector de pantalla, teclado, alto contraste u otra ayuda técnica.
+title: "[Accesibilidad] "
+labels: [accessibility]
+body:
+  - type: dropdown
+    id: version
+    attributes:
+      label: Versión
+      options: [Windows (App), Linux (AppDeb), macOS (AppMac), Android (AppAndroid)]
+    validations: { required: true }
+  - type: input
+    id: assistive
+    attributes:
+      label: Ayuda técnica utilizada
+      placeholder: "NVDA 2024.4 / Narrador / Orca / VoiceOver / TalkBack / solo teclado / zoom"
+  - type: textarea
+    id: barrier
+    attributes:
+      label: ¿Qué no se puede hacer y dónde?
+    validations: { required: true }

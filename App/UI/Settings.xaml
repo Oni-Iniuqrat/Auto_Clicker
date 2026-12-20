@@ -56,6 +56,7 @@
         <TextBox x:Name="SafetyMaxBox" Grid.Column="1"/>
       </Grid>
       <CheckBox x:Name="ConfirmInfiniteCheck" Content="Confirmar ejecución sin límites"/>
+      <CheckBox x:Name="MinimizeToTrayCheck" Content="Minimizar a la bandeja (área de notificación) al iniciar o simular"/>
       <CheckBox x:Name="VerifyPositionCheck" Content="Verificar posición antes de cada clic"/>
       <CheckBox x:Name="VerifyIntegrityCheck" Content="Verificar integridad (SHA-256) al iniciar"/>
       <Grid>

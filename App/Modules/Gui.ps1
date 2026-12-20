@@ -12,6 +12,7 @@ $script:AcWindow = $null
 $script:AcUiTimer = $null
 $script:AcCaptureTimer = $null
 $script:AcCapture = $null
+$script:AcTray = $null
 $script:AcWasBusy = $false
 $script:AcLoadingUi = $false
 $script:AcLogShown = 0
@@ -513,6 +514,7 @@ function Show-AcSettingsInUi {
         $ui.DefDoubleCheck.IsChecked = [bool]$cfg.Defaults.DoubleClick
         $ui.SafetyMaxBox.Text = [string]$cfg.SafetyMaxCycles
         $ui.ConfirmInfiniteCheck.IsChecked = [bool]$cfg.ConfirmInfinite
+        $ui.MinimizeToTrayCheck.IsChecked = [bool]$cfg.MinimizeToTray
         $ui.VerifyPositionCheck.IsChecked = [bool]$cfg.VerifyPosition
         $ui.VerifyIntegrityCheck.IsChecked = [bool]$cfg.VerifyIntegrityOnStart
         $ui.LogLevelCombo.SelectedItem = $cfg.LogLevel
@@ -552,6 +554,7 @@ function Save-AcSettingsFromUi {
     $cfg.Defaults.DoubleClick = [bool]$ui.DefDoubleCheck.IsChecked
     $cfg.SafetyMaxCycles = $safety
     $cfg.ConfirmInfinite = [bool]$ui.ConfirmInfiniteCheck.IsChecked
+    $cfg.MinimizeToTray = [bool]$ui.MinimizeToTrayCheck.IsChecked
     $cfg.VerifyPosition = [bool]$ui.VerifyPositionCheck.IsChecked
     $cfg.VerifyIntegrityOnStart = [bool]$ui.VerifyIntegrityCheck.IsChecked
     if ($ui.LogLevelCombo.SelectedItem) { $cfg.LogLevel = [string]$ui.LogLevelCombo.SelectedItem }
@@ -612,6 +615,40 @@ function Start-AcGuiRun {
     $script:AcWasBusy = $true
     Set-AcEditingEnabled $false
     $script:ui.EndReasonText.Text = if ($DryRun) { 'Simulación: el cursor se mueve, sin clics.' } else { '' }
+    if ($cfg.MinimizeToTray) { Hide-AcToTray }
+}
+
+function Initialize-AcTray {
+    <# Icono en el área de notificación con menú: mostrar, pausar/reanudar, detener y parada de emergencia. #>
+    if ($script:AcTray) { return }
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $t = New-Object System.Windows.Forms.NotifyIcon
+    $t.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon((Get-Process -Id $PID).Path)
+    $t.Text = 'AutoClicker Secure'
+    $hk = (Get-AcConfig).Hotkeys
+    $m = New-Object System.Windows.Forms.ContextMenuStrip
+    [void]$m.Items.Add('Mostrar ventana', $null, { Restore-AcFromTray })
+    [void]$m.Items.Add("Pausar / reanudar ($($hk.Pause))", $null, { Invoke-AcUi { Switch-AcAutomationPause } })
+    [void]$m.Items.Add("Detener ($($hk.Stop))", $null, { Invoke-AcUi { Stop-AcAutomation -Reason 'Detenido desde la bandeja' } })
+    [void]$m.Items.Add("Parada de emergencia ($($hk.Emergency))", $null, { Invoke-AcUi { Stop-AcAutomation -Reason 'Emergencia desde la bandeja' -Emergency } })
+    $t.ContextMenuStrip = $m
+    $t.Add_DoubleClick({ Restore-AcFromTray })
+    $script:AcTray = $t
+}
+
+function Hide-AcToTray {
+    Initialize-AcTray
+    $script:AcTray.Visible = $true
+    $script:AcWindow.Hide()
+    $hk = (Get-AcConfig).Hotkeys
+    $script:AcTray.ShowBalloonTip(3000, 'AutoClicker Secure', "Ejecutando en segundo plano. $($hk.Stop) detiene, $($hk.Pause) pausa. Doble clic en el icono para mostrar la ventana.", [System.Windows.Forms.ToolTipIcon]::Info)
+}
+
+function Restore-AcFromTray {
+    if ($script:AcTray) { $script:AcTray.Visible = $false }
+    $script:AcWindow.Show()
+    $script:AcWindow.WindowState = 'Normal'
+    [void]$script:AcWindow.Activate()
 }
 
 function Update-AcStatusView {
@@ -632,10 +669,15 @@ function Update-AcStatusView {
         $ui.CurrentPointText.Text = if ($s.CurrentPoint) { $s.CurrentPoint } else { '-' }
         $ui.NextText.Text = ('{0:N2} s ({1})' -f ($s.RemainingMs / 1000.0), $s.Phase)
         $ui.NextProgress.Value = if ($s.PhaseTotalMs -gt 0) { 100.0 * (1 - $s.RemainingMs / $s.PhaseTotalMs) } else { 0 }
+        if ($script:AcTray -and $script:AcTray.Visible) {
+            $tip = 'AutoClicker · {0} · ciclos {1} · clics {2}' -f $s.StateText, $s.Cycles, $s.Clicks
+            $script:AcTray.Text = $tip.Substring(0, [Math]::Min(63, $tip.Length))
+        }
         $ui.PauseButton.Content = if ($s.IsPaused) { "▶  Reanudar ($((Get-AcConfig).Hotkeys.Pause))" } else { "❚❚  Pausar ($((Get-AcConfig).Hotkeys.Pause))" }
     }
     elseif ($script:AcWasBusy) {
         $script:AcWasBusy = $false
+        if ($script:AcTray -and $script:AcTray.Visible) { Restore-AcFromTray }
         [void](Complete-AcSession)
         Set-AcEditingEnabled $true
         $ui.EngineStateText.Text = $s.StateText
@@ -923,6 +965,7 @@ function Register-AcGuiEvents {
                 [void](Complete-AcSession)
             }
             $script:AcUiTimer.Stop(); $script:AcCaptureTimer.Stop()
+            if ($script:AcTray) { $script:AcTray.Visible = $false; $script:AcTray.Dispose(); $script:AcTray = $null }
             Clear-AcMouseButtons
             Save-AcConfig | Out-Null
             Write-AcLog -Level Info -Message 'Ventana cerrada.'

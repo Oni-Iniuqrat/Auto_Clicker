@@ -205,3 +205,8 @@ en sus condiciones de uso. La aplicación nunca hace clic en avisos de UAC ni en
 ## Licencia
 
 [MIT](LICENSE) © 2026 Oni-Iniuqrat.
+
+## Comunidad
+
+[Código de conducta](CODE_OF_CONDUCT.md) · [Cómo contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) ·
+[Accesibilidad](ACCESSIBILITY.md)

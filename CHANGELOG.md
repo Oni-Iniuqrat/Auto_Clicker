@@ -19,6 +19,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   - Pruebas nuevas: lógica y JSON en los tres motores; arrastre real en Windows (pulsar en el inicio y soltar en el fin) y bajo
     Xvfb; deslizamiento real en el emulador Android, que comprueba que una lista se desplaza.
 
+### Añadido (bandeja de Windows, macro en Android sin bloqueo y normas de comunidad)
+- Windows: opción **Minimizar a la bandeja al iniciar o simular** (Configuración). La ventana se oculta y en el área de
+  notificación queda un icono que muestra el estado y ofrece un menú: mostrar, pausar/reanudar, detener y emergencia. Doble
+  clic restaura la ventana, que también vuelve sola al terminar la ejecución. Los atajos globales F6/F7/F8 siguen activos.
+  Lo verifica la prueba de interfaz en CI.
+- Android, **Capturar macro**: la interfaz de abajo ya responde durante la grabación. Hasta Android 13 no se pueden observar
+  los toques de otras apps sin bloquearlos (la API para observarlos llegó en Android 14), así que cada gesto grabado se
+  reproduce al instante sobre la app al soltar el dedo. La capa es casi transparente. Nueva prueba en emulador
+  `macroCapturePassesTapsThrough`.
+- Normas de comunidad de GitHub: `CODE_OF_CONDUCT.md`, plantillas de *issues* (error, mejora y barrera de accesibilidad;
+  las vulnerabilidades se envían al aviso privado), plantilla de *pull request* con lista de seguridad, y `ACCESSIBILITY.md`
+  con el estado real, las barreras conocidas y cómo reportarlas. Los iconos de Windows tienen nombre para lectores de
+  pantalla.
+
 ### Añadido (Windows, Linux, macOS y Android: macros y eliminación múltiple)
 - **Capturar macro** (Capturar ▾ en Windows y en la GUI Tk; opción 12 en el menú CLI; botón en Android). Graba en secuencia
   clics, arrastres y F9 (posición sin clic) con el tiempo entre ellos; ESC termina, o *✓ Terminar* en Android. Cada acción se

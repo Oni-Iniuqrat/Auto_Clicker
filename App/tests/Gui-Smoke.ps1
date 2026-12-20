@@ -112,6 +112,18 @@ try {
     Check ($script:ui.StartButton.IsEnabled) 'Controles reactivados al terminar'
     Check (@(Get-AcSessions).Count -ge 1) 'Sesion registrada en estadisticas'
 
+    # Minimizar a la bandeja: oculta la ventana durante la simulacion y la restaura al terminar
+    (Get-AcConfig).MinimizeToTray = $true
+    $script:ui.MaxCyclesBox.Text = '3'
+    Start-AcGuiRun -DryRun
+    Invoke-AcDoEvents 300
+    Check ((-not $w.IsVisible) -and $script:AcTray.Visible) 'Bandeja: ventana oculta e icono visible durante la ejecucion'
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ((Get-AcEngine).IsBusy -and $sw.ElapsedMilliseconds -lt 15000) { Invoke-AcDoEvents 100 }
+    Invoke-AcDoEvents 500
+    Check ($w.IsVisible -and -not $script:AcTray.Visible) 'Bandeja: ventana restaurada al terminar'
+    (Get-AcConfig).MinimizeToTray = $false
+
     Set-AcTheme 'Light'
     Invoke-AcDoEvents 300
     Save-AcCapture '7-tema-claro'

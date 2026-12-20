@@ -33,6 +33,8 @@ class FloatingPanel(private val svc: ClickService) {
     private val radius = (165 * dp).toInt()
     /** Hasta este instante (uptime) se ignoran los toques: los está enviando el propio motor. */
     @Volatile var ignoreTouchUntil = 0L
+    /** Termina la macro en curso (usado por la prueba instrumentada). */
+    var finishMacro: Runnable? = null
     private val root = object : FrameLayout(svc) {
         override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
             if (android.os.SystemClock.uptimeMillis() < ignoreTouchUntil) true else super.dispatchTouchEvent(ev)
@@ -273,26 +275,28 @@ class FloatingPanel(private val svc: ClickService) {
     }
 
     /**
-     * Captura de macro: graba toques y deslizamientos en secuencia con sus tiempos sobre una capa que cubre la
-     * pantalla (los gestos no llegan a la app de abajo). "✓ Terminar" guarda; sin actividad 10 min se cierra.
+     * Captura de macro: graba toques y deslizamientos en secuencia con sus tiempos. Android (hasta la versión 13)
+     * no deja observar los toques de otras apps sin bloquearlos, así que una capa casi transparente recibe cada gesto
+     * y, al soltar, lo reproduce al instante sobre la app de abajo (que reacciona con normalidad). "✓ Terminar" guarda;
+     * sin actividad 10 min se cierra.
      * Cada acción es (x1, y1, t1, x2, y2, t2) con t en ms.
      */
     fun captureMacro(onDone: (List<LongArray>) -> Unit) {
         val events = ArrayList<LongArray>()
-        val layer = FrameLayout(svc).apply { setBackgroundColor(Color.parseColor("#334C8DFF")) }
+        val layer = FrameLayout(svc).apply { setBackgroundColor(Color.parseColor("#0F4C8DFF")) }
         val hint = TextView(svc).apply {
-            setTextColor(Color.WHITE); textSize = 15f; gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#CC16181D")); setPadding(24, 16, 24, 16)
-            text = "Grabando macro: toque y deslice en orden.\nAcciones: 0"
+            setTextColor(Color.WHITE); textSize = 13f; gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#CC16181D")); setPadding(20, 10, 20, 10)
+            text = "● Grabando macro · acciones: 0\nCada gesto se repite al soltar"
         }
         val finish = TextView(svc).apply {
-            text = "✓  Terminar y guardar"; setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
+            text = "✓  Terminar y guardar"; setTextColor(Color.WHITE); textSize = 14f; gravity = Gravity.CENTER
             background = GradientDrawable().apply { cornerRadius = 12 * dp; setColor(Color.parseColor(C_GREEN)) }
-            setPadding(28, 18, 28, 18)
+            setPadding(24, 12, 24, 12)
         }
         val top = LinearLayout(svc).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; addView(hint); addView(finish) }
         layer.addView(top, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
-            Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (40 * dp).toInt() })
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (28 * dp).toInt() })
         val lp = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -303,14 +307,28 @@ class FloatingPanel(private val svc: ClickService) {
         var done = false
         val close = Runnable { if (!done) { done = true; runCatching { wm.removeView(layer) }; onDone(events) } }
         finish.setOnClickListener { close.run() }
+        finishMacro = close
         var d = LongArray(3)
+        fun touchable(on: Boolean) {
+            val f = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            lp.flags = if (on) lp.flags and f.inv() else lp.flags or f
+            if (!done) runCatching { wm.updateViewLayout(layer, lp) }
+        }
         layer.setOnTouchListener { _, e ->
             when (e.action) {
                 MotionEvent.ACTION_DOWN -> d = longArrayOf(e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
                 MotionEvent.ACTION_UP -> {
-                    events += longArrayOf(d[0], d[1], d[2], e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
-                    hint.text = "Grabando macro: toque y deslice en orden.\nAcciones: ${events.size}"
+                    val ev = longArrayOf(d[0], d[1], d[2], e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
+                    events += ev
+                    hint.text = "● Grabando macro · acciones: ${events.size}\nCada gesto se repite al soltar"
                     svc.main.removeCallbacks(close); svc.main.postDelayed(close, 600_000)
+                    // La capa deja pasar el toque y el gesto se repite sobre la app de abajo
+                    touchable(false)
+                    svc.main.postDelayed({
+                        svc.replay(ev[0].toInt(), ev[1].toInt(), ev[3].toInt(), ev[4].toInt(), ev[5] - ev[2]) {
+                            svc.main.postDelayed({ touchable(true) }, 50)
+                        }
+                    }, 80)
                 }
             }
             true

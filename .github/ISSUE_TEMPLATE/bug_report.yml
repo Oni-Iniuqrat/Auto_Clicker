@@ -1,0 +1,54 @@
+name: Reportar un error
+description: Algo no funciona como se espera.
+title: "[Error] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportarlo. **No incluya datos privados** (rutas personales, nombres de usuario, capturas con
+        información sensible). Para vulnerabilidades use el aviso privado de seguridad, no este formulario.
+  - type: dropdown
+    id: version
+    attributes:
+      label: Versión
+      options: [Windows (App), Linux (AppDeb), macOS (AppMac), Android (AppAndroid)]
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: Sistema y versión
+      placeholder: "Windows 11 23H2 / Debian 12 X11 / macOS 14 / Android 13 MIUI 14"
+    validations: { required: true }
+  - type: input
+    id: app_version
+    attributes:
+      label: Versión de AutoClicker
+      placeholder: "3.0.0 o el commit / ejecución de Actions"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      placeholder: |
+        1. Perfil con 2 puntos y arrastre de 300 ms
+        2. Pulsar Iniciar
+        3. ...
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: Resultado esperado y resultado real
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Registro (opcional)
+      description: Fragmento del registro de la app (pestaña Registro o carpeta Logs), revisado y sin datos privados.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Confirmación
+      options:
+        - label: He revisado que el reporte no contiene datos privados ni credenciales.
+          required: true

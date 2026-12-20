@@ -145,6 +145,9 @@ class ClickService : AccessibilityService() {
 
     internal val panelExpanded get() = panel?.isExpanded == true
 
+    /** Solo para la prueba instrumentada: termina la macro en curso. */
+    internal fun finishMacroForTest() { main.post { panel?.finishMacro?.run() } }
+
     fun reloadPanel() {
         panel?.hide()
         panel = FloatingPanel(this).also { if (engine.isBusy) it.show() }
@@ -152,6 +155,20 @@ class ClickService : AccessibilityService() {
 
     /** Captura un toque o un deslizamiento real: devuelve inicio, fin y duración en ms. */
     fun startCapture(swipe: Boolean, onGesture: (Int, Int, Int, Int, Int) -> Unit) { panel?.capture(swipe, onGesture) }
+
+    /**
+     * Reproduce al instante un gesto grabado (toque o deslizamiento con su duración real) para que la app de abajo
+     * reaccione durante la grabación de una macro. Asíncrono: done() se llama al terminar o si el sistema lo rechaza.
+     */
+    fun replay(x1: Int, y1: Int, x2: Int, y2: Int, ms: Long, done: () -> Unit) {
+        val path = Path().apply { moveTo(x1.toFloat(), y1.toFloat()); if (x1 != x2 || y1 != y2) lineTo(x2.toFloat(), y2.toFloat()) }
+        val g = GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path, 0, ms.coerceIn(1, 10_000))).build()
+        val cb = object : GestureResultCallback() {
+            override fun onCompleted(d: GestureDescription?) = done()
+            override fun onCancelled(d: GestureDescription?) = done()
+        }
+        if (!dispatchGesture(g, cb, main)) done()
+    }
 
     /** Graba una macro (toques y deslizamientos con sus tiempos). */
     fun startMacro(onDone: (List<LongArray>) -> Unit) { panel?.captureMacro(onDone) }

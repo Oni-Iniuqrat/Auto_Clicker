@@ -136,6 +136,7 @@ function Get-AcDefaultConfig {
         }
         SafetyMaxCycles        = 1000000
         ConfirmInfinite        = $true
+        MinimizeToTray         = $false
         VerifyPosition         = $true
         ProfilesDir            = 'Profiles'
         LogsDir                = 'Logs'

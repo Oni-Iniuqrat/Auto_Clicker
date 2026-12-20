@@ -104,4 +104,38 @@ class RealTapTest {
             assertTrue("La lista debe desplazarse (scrollY = $scrolled)", scrolled > 100)
         }
     }
+
+    /** Durante la grabación de una macro, un toque real llega a la app de abajo (se reproduce) y queda grabado. */
+    @Test fun macroCapturePassesTapsThrough() {
+        val pkg = "io.github.oniiniuqrat.autoclicker"
+        shell("settings put secure accessibility_enabled 1")
+        shell("settings put secure enabled_accessibility_services $pkg/$pkg.ClickService")
+        var waited = 0
+        while (ClickService.instance == null && waited < 20_000) { Thread.sleep(250); waited += 250 }
+        val svc = ClickService.instance
+        assertNotNull("El servicio de accesibilidad no se conectó", svc)
+        ActivityScenario.launch(TapTargetActivity::class.java).use { sc ->
+            Thread.sleep(1500)
+            var cx = 0f; var cy = 0f; var act: TapTargetActivity? = null
+            sc.onActivity { a ->
+                act = a
+                val loc = IntArray(2); a.target.getLocationOnScreen(loc)
+                cx = loc[0] + a.target.width / 2f; cy = loc[1] + a.target.height / 2f
+            }
+            var recorded: List<LongArray>? = null
+            svc!!.main.post { svc.startMacro { recorded = it } }
+            Thread.sleep(1000)
+            val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
+            val t = android.os.SystemClock.uptimeMillis()
+            val down = android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, cx, cy, 0)
+            val up = android.view.MotionEvent.obtain(t, t + 60, android.view.MotionEvent.ACTION_UP, cx, cy, 0)
+            down.source = android.view.InputDevice.SOURCE_TOUCHSCREEN; up.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            ua.injectInputEvent(down, true); ua.injectInputEvent(up, true)
+            Thread.sleep(1500)
+            svc.finishMacroForTest()
+            Thread.sleep(800)
+            assertEquals("Acciones grabadas", 1, recorded?.size ?: -1)
+            assertEquals("El toque debe llegar al botón de la app de abajo", 1, act!!.taps.get())
+        }
+    }
 }

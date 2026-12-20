@@ -36,12 +36,12 @@
       <TextBlock Text="Punto seleccionado" Style="{DynamicResource Section}" Margin="0,0,0,4"/>
       <!-- Comandos del punto seleccionado (iconos Segoe MDL2; la descripción está en la ayuda emergente) -->
       <WrapPanel Margin="0,0,0,4">
-        <Button x:Name="ApplyPointButton" Content="&#xE74E;" ToolTip="Guardar cambios del punto" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-        <Button x:Name="DuplicatePointButton" Content="&#xE8C8;" ToolTip="Duplicar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-        <Button x:Name="TogglePointButton" Content="&#xE7E8;" ToolTip="Activar / desactivar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-        <Button x:Name="MoveUpButton" Content="&#xE74A;" ToolTip="Subir en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-        <Button x:Name="MoveDownButton" Content="&#xE74B;" ToolTip="Bajar en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-        <Button x:Name="TestPointButton" Content="&#xE81D;" ToolTip="Probar posición (mueve el cursor, sin clic)" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="ApplyPointButton" Content="&#xE74E;" ToolTip="Guardar cambios del punto" AutomationProperties.Name="Guardar cambios del punto" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="DuplicatePointButton" Content="&#xE8C8;" ToolTip="Duplicar" AutomationProperties.Name="Duplicar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="TogglePointButton" Content="&#xE7E8;" ToolTip="Activar / desactivar" AutomationProperties.Name="Activar / desactivar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="MoveUpButton" Content="&#xE74A;" ToolTip="Subir en el orden" AutomationProperties.Name="Subir en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="MoveDownButton" Content="&#xE74B;" ToolTip="Bajar en el orden" AutomationProperties.Name="Bajar en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="TestPointButton" Content="&#xE81D;" ToolTip="Probar posición (mueve el cursor, sin clic)" AutomationProperties.Name="Probar posición (mueve el cursor, sin clic)" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
       </WrapPanel>
       <TextBlock Text="Nombre" Style="{DynamicResource Muted}"/>
       <TextBox x:Name="PointNameBox"/>

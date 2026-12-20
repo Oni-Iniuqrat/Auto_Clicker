@@ -203,7 +203,7 @@ function Test-AcConfigObject {
         }
     }
     if (-not (Test-AcIntRange (Get-AcPropValue $Config 'SafetyMaxCycles') 1 1000000000)) { $errors.Add('SafetyMaxCycles') }
-    foreach ($b in 'ConfirmInfinite', 'VerifyPosition', 'AutoSave', 'VerifyIntegrityOnStart') {
+    foreach ($b in 'ConfirmInfinite', 'VerifyPosition', 'AutoSave', 'VerifyIntegrityOnStart', 'MinimizeToTray') {
         if ((Get-AcPropValue $Config $b) -isnot [bool]) { $errors.Add($b) }
     }
     foreach ($dir in 'ProfilesDir', 'LogsDir') {
