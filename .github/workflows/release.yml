@@ -1,4 +1,4 @@
-# Publicación (Capa 5): al subir una etiqueta vX.Y.Z construye los paquetes de las cuatro versiones en sus
+# Publicación (Capa 5): con "Run workflow" (versión X.Y.Z) o al subir una etiqueta vX.Y.Z construye los paquetes de las cuatro versiones en sus
 # sistemas, los verifica y crea un BORRADOR de versión en GitHub Releases con SHA256SUMS y las notas del
 # CHANGELOG. El mantenedor revisa el borrador y pulsa "Publish release".
 # El APK de una versión exige la firma DEFINITIVA (secretos AC_KEYSTORE_*): sin ella el flujo se detiene.
@@ -7,6 +7,11 @@ name: Publicación
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión a publicar (igual que el archivo VERSION, p. ej. 3.1.0)"
+        required: true
 
 permissions:
   contents: read
@@ -17,20 +22,31 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      skip: ${{ steps.v.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
       - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           V="$(tr -d '[:space:]' < VERSION)"
-          if [ "v$V" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::La etiqueta $GITHUB_REF_NAME no coincide con VERSION ($V)."; exit 1
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then TAG="v$INPUT_VERSION"; else TAG="$GITHUB_REF_NAME"; fi
+          # Al publicar el borrador GitHub crea la etiqueta: esa ejecución no debe repetir el trabajo.
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "La versión $TAG ya existe en Releases; nada que hacer."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "v$V" != "$TAG" ]; then
+            echo "::error::La versión pedida ($TAG) no coincide con el archivo VERSION ($V)."; exit 1
           fi
           grep -q "^## \[$V\]" CHANGELOG.md || { echo "::error::CHANGELOG.md no tiene la sección [$V]."; exit 1; }
-          echo "version=$V" >> "$GITHUB_OUTPUT"
+          { echo "version=$V"; echo "tag=$TAG"; echo "skip=false"; } >> "$GITHUB_OUTPUT"
 
   windows:
     name: Paquete Windows
     needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -53,6 +69,7 @@ jobs:
   unix:
     name: Paquetes Linux y macOS
     needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -75,6 +92,7 @@ jobs:
   android:
     name: APK Android (firma definitiva)
     needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -118,6 +136,7 @@ jobs:
   publish:
     name: Borrador de versión
     needs: [check, windows, unix, android]
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -146,5 +165,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag \
-            --title "AutoClicker Secure Portable $GITHUB_REF_NAME" --notes-file notes.md
+          TAG="${{ needs.check.outputs.tag }}"
+          # Con "Run workflow" la etiqueta aún no existe: GitHub la crea en este commit al publicar el borrador.
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then WHERE="--verify-tag"; else WHERE="--target $GITHUB_SHA"; fi
+          gh release create "$TAG" out/* --draft $WHERE \
+            --title "AutoClicker Secure Portable $TAG" --notes-file notes.md

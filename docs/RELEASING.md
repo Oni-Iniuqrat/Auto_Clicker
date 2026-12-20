@@ -18,17 +18,22 @@ el artefacto debe llamarse `…-Android-definitiva.apk`.
 3. `fastlane/metadata/android/{es-ES,en-US}/changelogs/<versionCode>.txt` (máximo 500 caracteres).
 4. Confirmar que la CI de `main` está en verde (CI, Android, Seguridad).
 
-## 3. Etiqueta y borrador
+## 3. Borrador de versión
+
+**Opción A (sin consola):** *Actions → Publicación → Run workflow*, escriba la versión (p. ej. `3.1.0`) y pulse
+*Run workflow*. Al publicar el borrador, GitHub crea la etiqueta `vX.Y.Z` en ese commit.
+
+**Opción B (con git):**
 
 ```bash
 git tag -a vX.Y.Z -m "AutoClicker Secure Portable X.Y.Z"
 git push origin vX.Y.Z
 ```
 
-El flujo **Publicación** comprueba que la etiqueta coincide con `VERSION` y que el CHANGELOG tiene la sección. Después
-construye y verifica los paquetes en Windows, Linux y Android (los de macOS se arman en Linux) y crea un **borrador** en
-*Releases* con todos los archivos, `SHA256SUMS` y la huella del certificado del APK. Si falta la firma definitiva, el flujo
-se detiene sin publicar nada.
+En ambos casos el flujo **Publicación** comprueba que la versión coincide con `VERSION` y que el CHANGELOG tiene la
+sección. Después construye y verifica los paquetes en Windows, Linux y Android (los de macOS se arman en Linux) y crea un
+**borrador** en *Releases* con todos los archivos, `SHA256SUMS` y la huella del certificado del APK. Si falta la firma
+definitiva, el flujo se detiene sin publicar nada.
 
 ## 4. Revisar y publicar
 
