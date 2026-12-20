@@ -101,4 +101,44 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: cd AppAndroid && gradle --no-daemon connectedDebugAndroidTest
+          script: |
+            adb logcat -G 16M
+            adb logcat -c
+            cd AppAndroid && gradle --no-daemon connectedDebugAndroidTest
+            adb logcat -d -v raw -s ACSHOT:I > acshot.txt || true
+            echo "Capturas: $(grep -c '^BEGIN' acshot.txt || true)"
+            cat acshot.txt
+
+  reproducible:
+    name: Compilación reproducible (dos compilaciones independientes)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: a }
+      - uses: actions/checkout@v4
+        with: { path: otra/ruta/b }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.13", cache-disabled: true }
+      - name: Compilar dos veces (rutas, zona horaria y momento distintos; sin caché)
+        run: |
+          (cd a/AppAndroid && TZ=UTC gradle --no-daemon --no-build-cache assembleRelease)
+          sleep 61
+          (cd otra/ruta/b/AppAndroid && TZ=Asia/Tokyo gradle --no-daemon --no-build-cache assembleRelease)
+      - name: Comparar los APK sin firmar
+        run: |
+          A=a/AppAndroid/app/build/outputs/apk/release/app-release-unsigned.apk
+          B=otra/ruta/b/AppAndroid/app/build/outputs/apk/release/app-release-unsigned.apk
+          sha256sum "$A" "$B"
+          python3 - "$A" "$B" <<'PY'
+          import sys, zipfile, hashlib
+          a, b = (zipfile.ZipFile(x) for x in sys.argv[1:3])
+          ea = {i.filename: hashlib.sha256(a.read(i)).hexdigest() for i in a.infolist()}
+          eb = {i.filename: hashlib.sha256(b.read(i)).hexdigest() for i in b.infolist()}
+          diff = sorted(k for k in ea.keys() | eb.keys() if ea.get(k) != eb.get(k))
+          print("Entradas distintas:", diff or "ninguna")
+          sys.exit(1 if diff else 0)
+          PY
+          cmp "$A" "$B" && echo "APK idénticos byte a byte: compilación reproducible."
+

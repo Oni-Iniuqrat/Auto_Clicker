@@ -131,6 +131,9 @@ class FloatingPanel(private val svc: ClickService) {
 
     private fun setExpanded(v: Boolean) { expanded = v; layout() }
 
+    /** Abre el menú (usado por la prueba que genera las capturas de la ficha). */
+    fun expandForTest() = setExpanded(true)
+
     @SuppressLint("ClickableViewAccessibility")
     private fun enableDrag() {
         var sx = 0f; var sy = 0f; var px = 0; var py = 0; var moved = false

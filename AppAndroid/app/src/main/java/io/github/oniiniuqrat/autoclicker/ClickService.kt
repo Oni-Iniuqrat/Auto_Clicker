@@ -145,6 +145,9 @@ class ClickService : AccessibilityService() {
 
     internal val panelExpanded get() = panel?.isExpanded == true
 
+    /** Solo para la prueba de capturas: abre el menú del botón flotante. */
+    internal fun expandPanelForTest() { main.post { panel?.expandForTest() } }
+
     /** Solo para la prueba instrumentada: termina la macro en curso. */
     internal fun finishMacroForTest() { main.post { panel?.finishMacro?.run() } }
 
