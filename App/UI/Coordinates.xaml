@@ -31,8 +31,19 @@
 
   <!-- Editor del punto seleccionado -->
   <Border Grid.Row="0" Grid.Column="1" Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="10">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
-      <TextBlock Text="Punto seleccionado" Style="{DynamicResource Section}" Margin="0,0,0,6"/>
+      <TextBlock Text="Punto seleccionado" Style="{DynamicResource Section}" Margin="0,0,0,4"/>
+      <!-- Comandos del punto seleccionado (iconos Segoe MDL2; la descripción está en la ayuda emergente) -->
+      <WrapPanel Margin="0,0,0,4">
+        <Button x:Name="ApplyPointButton" Content="&#xE74E;" ToolTip="Guardar cambios del punto" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="DuplicatePointButton" Content="&#xE8C8;" ToolTip="Duplicar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="TogglePointButton" Content="&#xE7E8;" ToolTip="Activar / desactivar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="MoveUpButton" Content="&#xE74A;" ToolTip="Subir en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="MoveDownButton" Content="&#xE74B;" ToolTip="Bajar en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="TestPointButton" Content="&#xE81D;" ToolTip="Probar posición (mueve el cursor, sin clic)" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+        <Button x:Name="DeletePointButton" Content="&#xE74D;" ToolTip="Eliminar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
+      </WrapPanel>
       <TextBlock Text="Nombre" Style="{DynamicResource Muted}"/>
       <TextBox x:Name="PointNameBox"/>
       <Grid>
@@ -69,22 +80,16 @@
       <TextBlock Text="Retardo propio (ms, vacío = perfil)" Style="{DynamicResource Muted}"/>
       <TextBox x:Name="PointDelayBox"/>
       <CheckBox x:Name="PointEnabledCheck" Content="Activo"/>
-      <Button x:Name="ApplyPointButton" Content="Guardar cambios" Margin="0,6,0,0"/>
       <TextBlock x:Name="PointMonitorText" Style="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
     </StackPanel>
+    </ScrollViewer>
   </Border>
 
   <!-- Acciones -->
   <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,6">
-    <Button x:Name="CaptureButton" Content="Capturar (clic o F9)" ToolTip="Minimiza la ventana. Haga clic en la posición o pulse F9 (F9 no genera clic). ESC cancela."/>
+    <Button x:Name="CaptureButton" Content="Capturar ▾" ToolTip="Clic o arrastre. Minimiza la ventana; haga clic o pulse F9 (F9 no genera clic). ESC cancela."/>
     <Button x:Name="AddCurrentButton" Content="Usar posición actual (en 3 s)"/>
-    <Button x:Name="AddManualButton" Content="Agregar manual"/>
-    <Button x:Name="DuplicatePointButton" Content="Duplicar"/>
-    <Button x:Name="TogglePointButton" Content="Activar/Desactivar"/>
-    <Button x:Name="MoveUpButton" Content="▲ Subir"/>
-    <Button x:Name="MoveDownButton" Content="▼ Bajar"/>
-    <Button x:Name="TestPointButton" Content="Probar posición (sin clic)"/>
-    <Button x:Name="DeletePointButton" Content="Eliminar"/>
+    <Button x:Name="AddManualButton" Content="Agregar manual ▾" ToolTip="Escribir las coordenadas de un clic o de un arrastre."/>
   </WrapPanel>
 
   <!-- Mapa del escritorio virtual -->

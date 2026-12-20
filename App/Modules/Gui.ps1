@@ -351,23 +351,49 @@ function Update-AcCursorMarker {
 }
 
 function Add-AcPointFromUi {
-    param([int]$X, [int]$Y, [string]$Name)
+    <# Agrega un clic, o un arrastre si se indican EndX y EndY. #>
+    param([int]$X, [int]$Y, [string]$Name, [Nullable[int]]$EndX, [Nullable[int]]$EndY)
     $p = Get-AcCurrentProfile
     if (-not $Name) { $Name = Get-AcNextPointName $p.Points }
-    $pt = New-AcPoint -Name $Name -X $X -Y $Y
+    if ($null -ne $EndX -and $null -ne $EndY) { $pt = New-AcPoint -Name $Name -X $X -Y $Y -Action Swipe -EndX ([int]$EndX) -EndY ([int]$EndY) -SwipeMs 300 }
+    else { $pt = New-AcPoint -Name $Name -X $X -Y $Y }
     Add-AcPoint $p $pt
     Save-AcCurrentProfile
     Update-AcPointsGrid -SelectId $pt.Id
     Update-AcProfileCombo
 }
 
+function Add-AcManualPoint {
+    <# Pide coordenadas: X,Y para un clic; X1,Y1,X2,Y2 para un arrastre. #>
+    param([switch]$Swipe)
+    $vd = Get-AcVirtualDesktop
+    $range = 'escritorio virtual X {0}..{1}, Y {2}..{3}' -f $vd.Left, $vd.Right, $vd.Top, $vd.Bottom
+    if ($Swipe) {
+        $txt = Show-AcInput -Prompt "Arrastre X1,Y1,X2,Y2 ($range). Ejemplo: 100,500,900,500" -Title 'Agregar arrastre manual'
+        if ($null -eq $txt) { return }
+        $n = @([regex]::Matches($txt, '-?\d+') | ForEach-Object { [int]$_.Value })
+        if ($n.Count -ne 4) { throw 'Formato esperado: X1,Y1,X2,Y2 (cuatro números enteros).' }
+        Add-AcPointFromUi -X $n[0] -Y $n[1] -EndX $n[2] -EndY $n[3]
+    }
+    else {
+        $txt = Show-AcInput -Prompt "Coordenadas X,Y ($range). Ejemplo: -1280,300" -Title 'Agregar punto manual'
+        if ($null -eq $txt) { return }
+        if ($txt -notmatch '^\s*(-?\d+)\s*[,;\s]\s*(-?\d+)\s*$') { throw 'Formato esperado: X,Y (números enteros).' }
+        Add-AcPointFromUi -X ([int]$Matches[1]) -Y ([int]$Matches[2])
+    }
+}
+
 function Start-AcCapture {
-    <# Captura asincrona: minimiza, espera clic izquierdo o F9, ESC cancela. #>
-    param([ValidateSet('Click', 'Delay')][string]$Kind = 'Click')
-    $script:AcCapture = @{ Kind = $Kind; Stage = 'Release'; Started = [DateTime]::UtcNow; Pos = $null }
-    if ($Kind -eq 'Click') {
+    <#
+    Captura asincrona: minimiza, espera clic izquierdo o F9, ESC cancela.
+    Swipe: arrastre real (pulsar en el inicio, soltar en el fin) o dos pulsaciones (inicio y fin; F9 no hace clic).
+    #>
+    param([ValidateSet('Click', 'Swipe', 'Delay')][string]$Kind = 'Click')
+    $script:AcCapture = @{ Kind = $Kind; Stage = 'Release'; Started = [DateTime]::UtcNow; Pos = $null; Start = $null }
+    if ($Kind -ne 'Delay') {
         $script:AcWindow.WindowState = 'Minimized'
-        Write-AcLog -Level Info -Message 'Captura: haga clic en la posición o pulse F9. ESC cancela.'
+        $msg = if ($Kind -eq 'Swipe') { 'Captura de arrastre: arrastre del inicio al fin, o pulse clic/F9 en el inicio y luego en el fin. ESC cancela.' } else { 'Captura: haga clic en la posición o pulse F9. ESC cancela.' }
+        Write-AcLog -Level Info -Message $msg
     }
     else {
         $script:ui.StatusText.Text = 'Coloque el cursor: se tomará la posición en 3 segundos...'
@@ -380,27 +406,42 @@ function Step-AcCapture {
     if ($null -eq $cap) { $script:AcCaptureTimer.Stop(); return }
     $elapsed = ([DateTime]::UtcNow - $cap.Started).TotalSeconds
     $finish = {
-        param($pos)
+        param($pos, $end)
         $script:AcCaptureTimer.Stop()
         $script:AcCapture = $null
         $script:AcWindow.WindowState = 'Normal'
         [void]$script:AcWindow.Activate()
         if ($null -ne $pos) {
-            if (Test-AcCoordinate $pos.X $pos.Y) { Invoke-AcUi { Add-AcPointFromUi -X $pos.X -Y $pos.Y } }
+            if (-not (Test-AcCoordinate $pos.X $pos.Y) -or ($null -ne $end -and -not (Test-AcCoordinate $end.X $end.Y))) {
+                [void][System.Windows.MessageBox]::Show('La posición está fuera de los monitores.', 'Captura')
+            }
+            elseif ($null -ne $end) { Invoke-AcUi { Add-AcPointFromUi -X $pos.X -Y $pos.Y -EndX $end.X -EndY $end.Y } }
+            else { Invoke-AcUi { Add-AcPointFromUi -X $pos.X -Y $pos.Y } }
             else { [void][System.Windows.MessageBox]::Show('La posición está fuera de los monitores.', 'Captura') }
         }
         else { Write-AcLog -Level Info -Message 'Captura cancelada.' }
     }
     if ($cap.Kind -eq 'Delay') {
-        if ($elapsed -ge 3) { & $finish (Get-AcCursorPosition) }
+        if ($elapsed -ge 3) { & $finish (Get-AcCursorPosition) $null }
         return
     }
-    if ($elapsed -gt 60 -or [ACv3.Keyboard]::IsDown(0x1B)) { & $finish $null; return }
+    if ($elapsed -gt 60 -or [ACv3.Keyboard]::IsDown(0x1B)) { & $finish $null $null; return }
     $down = [ACv3.Keyboard]::IsDown(0x01) -or [ACv3.Keyboard]::IsDown(0x78)
     switch ($cap.Stage) {
         'Release' { if (-not $down -and $elapsed -gt 0.3) { $cap.Stage = 'Armed' } }
         'Armed' { if ($down) { $cap.Pos = Get-AcCursorPosition; $cap.Stage = 'Up' } }
-        'Up' { if (-not $down) { & $finish $cap.Pos } }
+        'Up' {
+            if (-not $down) {
+                if ($cap.Kind -ne 'Swipe') { & $finish $cap.Pos $null; return }
+                $up = Get-AcCursorPosition
+                if ($null -eq $cap.Start -and ([Math]::Abs($up.X - $cap.Pos.X) -gt 10 -or [Math]::Abs($up.Y - $cap.Pos.Y) -gt 10)) { & $finish $cap.Pos $up; return }  # arrastre real
+                if ($null -eq $cap.Start) {
+                    $cap.Start = $cap.Pos; $cap.Stage = 'Release'; $cap.Started = [DateTime]::UtcNow
+                    Write-AcLog -Level Info -Message ('Inicio del arrastre: ({0},{1}). Ahora pulse clic o F9 en el fin.' -f $cap.Pos.X, $cap.Pos.Y)
+                }
+                else { & $finish $cap.Start $cap.Pos }
+            }
+        }
     }
 }
 
@@ -656,17 +697,21 @@ function Register-AcGuiEvents {
 
     # --- Puntos ---
     $ui.PointsGrid.Add_SelectionChanged({ Update-AcPointEditor; Update-AcMap })
-    $ui.CaptureButton.Add_Click({ Invoke-AcUi { Start-AcCapture -Kind Click } })
+    # Menús desplegables: Capturar y Agregar manual ofrecen Clic o Arrastre
+    $newMenu = {
+        param($btn, [object[]]$items)
+        $cm = New-Object System.Windows.Controls.ContextMenu
+        foreach ($it in $items) { $mi = New-Object System.Windows.Controls.MenuItem; $mi.Header = $it[0]; $mi.Add_Click($it[1]); [void]$cm.Items.Add($mi) }
+        $btn.ContextMenu = $cm
+        $btn.Add_Click({ param($s, $e) $s.ContextMenu.PlacementTarget = $s; $s.ContextMenu.Placement = 'Bottom'; $s.ContextMenu.IsOpen = $true })
+    }
+    & $newMenu $ui.CaptureButton @(
+        , @('Capturar clic (clic o F9)', { Invoke-AcUi { Start-AcCapture -Kind Click } })
+        , @('Capturar arrastre (inicio y fin)', { Invoke-AcUi { Start-AcCapture -Kind Swipe } }))
+    & $newMenu $ui.AddManualButton @(
+        , @('Clic: X,Y', { Invoke-AcUi { Add-AcManualPoint -Swipe:$false } })
+        , @('Arrastre: X1,Y1 → X2,Y2', { Invoke-AcUi { Add-AcManualPoint -Swipe:$true } }))
     $ui.AddCurrentButton.Add_Click({ Invoke-AcUi { Start-AcCapture -Kind Delay } })
-    $ui.AddManualButton.Add_Click({
-            Invoke-AcUi {
-                $vd = Get-AcVirtualDesktop
-                $txt = Show-AcInput -Prompt ("Coordenadas X,Y (escritorio virtual X {0}..{1}, Y {2}..{3}). Ejemplo: -1280,300" -f $vd.Left, $vd.Right, $vd.Top, $vd.Bottom) -Title 'Agregar punto manual'
-                if ($null -eq $txt) { return }
-                if ($txt -notmatch '^\s*(-?\d+)\s*[,;\s]\s*(-?\d+)\s*$') { throw 'Formato esperado: X,Y (números enteros).' }
-                Add-AcPointFromUi -X ([int]$Matches[1]) -Y ([int]$Matches[2])
-            }
-        })
     $ui.ApplyPointButton.Add_Click({
             Invoke-AcUi {
                 $pt = Get-AcSelectedPoint

@@ -36,15 +36,16 @@ descarta los clics sin mostrar error.
 
 1. **Perfil**: elija uno arriba a la derecha (*Trabajo*, *Navegacion*, *Pruebas* o el suyo).
 2. **Puntos**:
-   - *Capturar (clic o F9)*: la ventana se minimiza; haga clic en la posición o pulse **F9** (F9 registra la posición
-     **sin** hacer clic sobre la aplicación de abajo). ESC cancela.
+   - **Capturar ▾** → *Capturar clic*: la ventana se minimiza; haga clic en la posición o pulse **F9** (F9 registra la
+     posición **sin** hacer clic sobre la aplicación de abajo). ESC cancela.
+   - **Capturar ▾** → *Capturar arrastre*: arrastre con el ratón del inicio al fin, o pulse clic/F9 en el inicio y después
+     en el fin. Se guarda como arrastre de 300 ms (editable).
    - *Usar posición actual (en 3 s)*: coloque el cursor y espere.
-   - *Agregar manual*: escriba `X,Y` (se admiten negativos: monitores a la izquierda o arriba).
-   - Edite nombre, coordenadas, retardo propio y estado en el panel derecho y pulse *Guardar cambios*.
-   - **Arrastre**: en *Acción* elija *Arrastre (pulsar, mover y soltar)* e indique *Fin X*, *Fin Y* y *Duración* (50–5000 ms).
-     En cada ciclo se pulsa en el punto con el botón del perfil, se mueve en línea recta hasta el fin y se suelta. En el menú
-     CLI: *Puntos → Editar*, *Acción 2*.
-   - *Probar posición* mueve el cursor sin hacer clic. El **mapa** muestra los monitores y los puntos (verde = activo,
+   - **Agregar manual ▾** → *Clic* `X,Y` o *Arrastre* `X1,Y1,X2,Y2` (se admiten negativos: monitores a la izquierda o arriba).
+   - En **Punto seleccionado** edite nombre, coordenadas, acción (*Clic* o *Arrastre* con Fin X, Fin Y y Duración), retardo
+     propio y estado. Los iconos de arriba son: **Guardar**, Duplicar, Activar/desactivar, Subir, Bajar, Probar posición y
+     Eliminar (pase el ratón por encima para ver su nombre). El panel se desplaza si no cabe.
+   - *Probar posición* (icono de diana) mueve el cursor sin hacer clic. El **mapa** muestra los monitores y los puntos (verde = activo,
      gris = inactivo, azul = seleccionado; el punto naranja es el cursor).
 3. **Ejecución**: intervalo (predefinido o personalizado en s/ms, con coma o punto), inicio inmediato o con espera,
    botón, doble clic, límites (ciclos, clics, duración) y modo de precisión. Los cambios se guardan solos.

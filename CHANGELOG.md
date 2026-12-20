@@ -19,6 +19,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   - Pruebas nuevas: lógica y JSON en los tres motores; arrastre real en Windows (pulsar en el inicio y soltar en el fin) y bajo
     Xvfb; deslizamiento real en el emulador Android, que comprueba que una lista se desplaza.
 
+### Cambiado (App Windows, prueba de campo del arrastre)
+- **Capturar ▾** y **Agregar manual ▾** abren un menú para elegir *Clic* o *Arrastre*. Un arrastre se captura arrastrando del
+  inicio al fin, o con dos pulsaciones (clic/F9 en el inicio y en el fin); a mano se escribe como `X1,Y1,X2,Y2`. Antes solo se
+  podía guardar un clic, y había que convertirlo después en el editor.
+- Corregido: el panel "Punto seleccionado" recortaba el botón **Guardar cambios** cuando se añadieron los campos de arrastre.
+  Ahora el panel se desplaza y sus comandos son iconos en la parte superior: guardar, duplicar, activar/desactivar, subir,
+  bajar, probar posición y eliminar, cada uno con su ayuda emergente. Los nombres internos de los botones no cambian, así que
+  los atajos, el bloqueo durante la ejecución y la CLI siguen igual.
+
 ### Cambiado (AppAndroid, tras la primera prueba de campo en Xiaomi)
 - Menú flotante legible (240 dp de ancho, texto de 14–15 sp); antes quedaba recortado al ancho del botón.
 - El botón flotante muestra el icono de la app cuando está inactivo y despliega el menú en la misma ventana, hacia arriba o
