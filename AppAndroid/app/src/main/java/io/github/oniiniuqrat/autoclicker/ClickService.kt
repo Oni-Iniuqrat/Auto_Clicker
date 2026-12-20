@@ -153,6 +153,9 @@ class ClickService : AccessibilityService() {
     /** Captura un toque o un deslizamiento real: devuelve inicio, fin y duración en ms. */
     fun startCapture(swipe: Boolean, onGesture: (Int, Int, Int, Int, Int) -> Unit) { panel?.capture(swipe, onGesture) }
 
+    /** Graba una macro (toques y deslizamientos con sus tiempos). */
+    fun startMacro(onDone: (List<LongArray>) -> Unit) { panel?.captureMacro(onDone) }
+
     fun showMarker(x: Int, y: Int) { panel?.marker(x, y) }
 
     // ---------------------------------------------------------- tecla volumen

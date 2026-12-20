@@ -19,6 +19,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
   - Pruebas nuevas: lógica y JSON en los tres motores; arrastre real en Windows (pulsar en el inicio y soltar en el fin) y bajo
     Xvfb; deslizamiento real en el emulador Android, que comprueba que una lista se desplaza.
 
+### Añadido (Windows, Linux, macOS y Android: macros y eliminación múltiple)
+- **Capturar macro** (Capturar ▾ en Windows y en la GUI Tk; opción 12 en el menú CLI; botón en Android). Graba en secuencia
+  clics, arrastres y F9 (posición sin clic) con el tiempo entre ellos; ESC termina, o *✓ Terminar* en Android. Cada acción se
+  guarda como un punto: un clic, o un arrastre con su duración real. La pausa hasta la acción siguiente queda como retardo
+  propio del punto, de modo que la macro se reproduce con su ritmo original. Es compatible con el formato de perfil actual: no
+  hay campos nuevos.
+- **Eliminar ▾** (Windows y Tk): elimina el punto actual, los puntos seleccionados (la lista admite selección múltiple con Ctrl
+  o Mayús) o todos, siempre con confirmación. En la CLI, *Eliminar* acepta uno, varios por número o todos. Android conserva
+  sus controles actuales.
+- La GUI Tk (Linux/macOS) iguala a Windows: Capturar ▾ (clic, arrastre, macro), Agregar manual ▾ (clic o arrastre),
+  Eliminar ▾ y comandos del punto como iconos en el editor.
+- Guía: se explica el desfase que se acumula en arrastres repetidos cuando el fin de uno no coincide con el inicio del
+  siguiente. Es un efecto de la app que se arrastra, no del motor.
+- Pruebas: conversión de macros y eliminación múltiple en los tres motores; grabador de macros con backend simulado (Python).
+
 ### Cambiado (App Windows, prueba de campo del arrastre)
 - **Capturar ▾** y **Agregar manual ▾** abren un menú para elegir *Clic* o *Arrastre*. Un arrastre se captura arrastrando del
   inicio al fin, o con dos pulsaciones (clic/F9 en el inicio y en el fin); a mano se escribe como `X1,Y1,X2,Y2`. Antes solo se

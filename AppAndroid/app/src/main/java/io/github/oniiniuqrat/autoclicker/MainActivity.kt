@@ -26,6 +26,7 @@ import android.widget.TextView
 import android.widget.Toast
 import io.github.oniiniuqrat.autoclicker.core.EngineState
 import io.github.oniiniuqrat.autoclicker.core.Point
+import io.github.oniiniuqrat.autoclicker.core.macroToPoints
 import io.github.oniiniuqrat.autoclicker.core.Profile
 import io.github.oniiniuqrat.autoclicker.core.Store
 import io.github.oniiniuqrat.autoclicker.core.TapType
@@ -244,7 +245,7 @@ class MainActivity : Activity() {
     // --------------------------------------------------------------- puntos
     private fun buildPoints() {
         section("Puntos", FloatingPanel.C_ORANGE)
-        row(button("Capturar deslizamiento") { capture(swipe = true) })
+        row(button("Capturar deslizamiento") { capture(swipe = true) }, button("Capturar macro") { captureMacro() })
         row(button("Capturar tocando la pantalla") { capture(swipe = false) }, button("Agregar manual") { addManual() },
             button("🗑") {
                 if (profile.points.isEmpty()) return@button
@@ -273,6 +274,22 @@ class MainActivity : Activity() {
     private fun arrow(pt: Point): String {
         val dx = pt.endX - pt.x; val dy = pt.endY - pt.y
         return if (kotlin.math.abs(dx) >= kotlin.math.abs(dy)) (if (dx >= 0) "→" else "←") else (if (dy >= 0) "↓" else "↑")
+    }
+
+    private fun captureMacro() {
+        val s = svc ?: throw IllegalStateException("Active primero el servicio de accesibilidad.")
+        moveTaskToBack(true)
+        s.startMacro { events ->
+            guard {
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                if (events.isEmpty()) { toast("Macro sin acciones."); return@guard }
+                if (profile.points.size + events.size > 500) throw IllegalStateException("Máximo de 500 puntos por perfil.")
+                val pts = macroToPoints(events) { "Macro ${it + 1}" }
+                pts.forEach { it.name = profile.nextPointName(); profile.points += it; profile.renumber() }
+                store.save(profile); refreshPoints()
+                toast("Macro guardada: ${pts.size} acciones (${pts.count { it.isSwipe }} deslizamientos).")
+            }
+        }
     }
 
     private fun capture(swipe: Boolean) {

@@ -240,6 +240,73 @@ function Find-AcNearestPoint {
     return $best
 }
 
+function Remove-AcPoints {
+    <# Elimina varios puntos por Id. Devuelve cuantos se eliminaron. #>
+    param([Parameter(Mandatory)]$ProfileObject, [string[]]$Ids)
+    $n = 0
+    foreach ($id in @($Ids)) { if (Remove-AcPoint $ProfileObject $id) { $n++ } }
+    return $n
+}
+
+function ConvertFrom-AcMacroEvents {
+    <#
+    Convierte acciones grabadas (X1,Y1,T1,X2,Y2,T2; T en ms) en puntos. Mas de 10 px entre pulsar y soltar es un
+    arrastre (conserva su duracion, 50 - 5000 ms); si no, un clic. El tiempo hasta la accion siguiente se guarda
+    como retardo propio del punto (el motor espera ese tiempo despues de la accion). El ultimo usa el intervalo del perfil.
+    #>
+    param([object[]]$Events)
+    $out = New-Object System.Collections.Generic.List[object]
+    $ev = @($Events)
+    for ($i = 0; $i -lt $ev.Count; $i++) {
+        $e = $ev[$i]
+        $delay = -1
+        if ($i + 1 -lt $ev.Count) { $delay = [int][Math]::Min(86400000, [Math]::Max(0, [Math]::Round($ev[$i + 1].T1 - $e.T2))) }
+        $name = 'Macro {0}' -f ($i + 1)
+        if ([Math]::Abs($e.X2 - $e.X1) -gt 10 -or [Math]::Abs($e.Y2 - $e.Y1) -gt 10) {
+            $ms = [int][Math]::Min(5000, [Math]::Max(50, [Math]::Round($e.T2 - $e.T1)))
+            $out.Add((New-AcPoint -Name $name -X $e.X1 -Y $e.Y1 -DelayMs $delay -Action Swipe -EndX $e.X2 -EndY $e.Y2 -SwipeMs $ms))
+        }
+        else { $out.Add((New-AcPoint -Name $name -X $e.X1 -Y $e.Y1 -DelayMs $delay)) }
+    }
+    return , $out.ToArray()
+}
+
+function New-AcMacroRecorder {
+    <# Estado de grabacion de macro: clic izquierdo, arrastre y F9 (posicion sin clic). ESC termina. #>
+    param([int]$TimeoutSec = 600)
+    return @{ Events = (New-Object System.Collections.Generic.List[object]); Clock = [Diagnostics.Stopwatch]::StartNew()
+        Armed = $false; Down = $null; F9 = $false; Done = $false; TimeoutMs = $TimeoutSec * 1000 }
+}
+
+function Step-AcMacroRecorder {
+    <# Avanza la grabacion (llamar cada 10 - 20 ms). Devuelve $true al terminar (ESC o tiempo maximo). #>
+    param([Parameter(Mandatory)][hashtable]$Rec)
+    $now = $Rec.Clock.Elapsed.TotalMilliseconds
+    $left = [ACv3.Keyboard]::IsDown(0x01); $f9 = [ACv3.Keyboard]::IsDown(0x78); $esc = [ACv3.Keyboard]::IsDown(0x1B)
+    if (-not $Rec.Armed) { $Rec.Armed = (-not ($left -or $f9 -or $esc)) -and $now -gt 300; return $false }
+    if ($esc -or $now -gt $Rec.TimeoutMs) { $Rec.Done = $true; return $true }
+    if ($null -eq $Rec.Down -and $left) { $Rec.Down = @{ P = (Get-AcCursorPosition); T = $now } }
+    elseif ($null -ne $Rec.Down -and -not $left) {
+        $p = Get-AcCursorPosition
+        $Rec.Events.Add([pscustomobject]@{ X1 = $Rec.Down.P.X; Y1 = $Rec.Down.P.Y; T1 = $Rec.Down.T; X2 = $p.X; Y2 = $p.Y; T2 = $now })
+        $Rec.Down = $null
+    }
+    if ($f9 -and -not $Rec.F9 -and $null -eq $Rec.Down) {
+        $p = Get-AcCursorPosition
+        $Rec.Events.Add([pscustomobject]@{ X1 = $p.X; Y1 = $p.Y; T1 = $now; X2 = $p.X; Y2 = $p.Y; T2 = $now })
+    }
+    $Rec.F9 = $f9
+    return $false
+}
+
+function Wait-AcMacroCapture {
+    <# Grabacion bloqueante de macro (modo CLI). Devuelve los puntos (sin guardar). #>
+    param([int]$TimeoutSec = 600)
+    $rec = New-AcMacroRecorder -TimeoutSec $TimeoutSec
+    while (-not (Step-AcMacroRecorder $rec)) { Start-Sleep -Milliseconds 10 }
+    return , (ConvertFrom-AcMacroEvents -Events $rec.Events.ToArray())
+}
+
 function Wait-AcClickCapture {
     <#
     Captura bloqueante (modo CLI): espera un clic izquierdo (o F9) y devuelve

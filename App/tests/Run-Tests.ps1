@@ -285,6 +285,24 @@ Test-Case 'Arrastre: ida y vuelta JSON y validacion' {
     Remove-AcProfile -Name 'Arrastre CI' | Out-Null
 }
 
+Test-Case 'Macro: conversion de acciones y eliminacion multiple' {
+    if ($IsWin) { $m = @([ACv3.VirtualDesktop]::GetMonitors())[0]; $x = $m.Left + 40; $y = $m.Top + 40 } else { $x = 40; $y = 40 }
+    $ev = @(
+        [pscustomobject]@{ X1 = $x; Y1 = $y; T1 = 1000; X2 = $x; Y2 = $y; T2 = 1050 }
+        [pscustomobject]@{ X1 = $x + 60; Y1 = $y; T1 = 1550; X2 = $x + 300; Y2 = $y + 20; T2 = 1800 }
+        [pscustomobject]@{ X1 = $x + 5; Y1 = $y + 5; T1 = 2800; X2 = $x + 7; Y2 = $y + 6; T2 = 2820 })
+    $pts = ConvertFrom-AcMacroEvents -Events $ev
+    Assert-Equal 3 $pts.Count 'acciones'
+    Assert-Equal 'Click,Swipe,Click' (($pts | ForEach-Object { $_.Action }) -join ',') 'tipos'
+    Assert-Equal 250 $pts[1].SwipeMs 'duracion del arrastre'
+    Assert-Equal '500,1000,-1' (($pts | ForEach-Object { $_.DelayMs }) -join ',') 'retardos entre acciones'
+    $p = New-AcProfileObject -Name 'Macro CI'
+    foreach ($q in $pts) { Add-AcPoint $p $q }
+    Assert-Equal 2 (Remove-AcPoints -ProfileObject $p -Ids @($p.Points[0].Id, $p.Points[2].Id)) 'eliminados'
+    Assert-Equal 1 $p.Points.Count 'queda uno'
+    Assert-Equal 1 $p.Points[0].Order 'orden renumerado'
+}
+
 Test-Case 'Importar rechaza JSON malicioso o invalido' {
     $evil = Join-Path $tmp 'evil.json'
     '{"SchemaVersion":3,"Name":"..\\..\\Windows","IntervalMs":1,"Points":[]}' | Set-Content -LiteralPath $evil -Encoding UTF8

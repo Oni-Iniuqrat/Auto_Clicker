@@ -121,6 +121,20 @@ data class Profile(
     }
 }
 
+/**
+ * Convierte acciones grabadas (x1, y1, t1, x2, y2, t2; t en ms) en puntos: más de 20 px entre tocar y soltar es un
+ * deslizamiento (conserva su duración, 50-5000 ms); si no, un toque. El tiempo hasta la acción siguiente se guarda
+ * como retardo propio del punto (el motor espera ese tiempo tras la acción); el último usa el intervalo del perfil.
+ */
+fun macroToPoints(events: List<LongArray>, name: (Int) -> String): List<Point> = events.mapIndexed { i, e ->
+    Point(name(i), e[0].toInt(), e[1].toInt()).apply {
+        if (kotlin.math.abs(e[3] - e[0]) > 20 || kotlin.math.abs(e[4] - e[1]) > 20) {
+            action = "Swipe"; endX = e[3].toInt(); endY = e[4].toInt(); swipeMs = (e[5] - e[2]).toInt().coerceIn(50, 5000)
+        }
+        if (i + 1 < events.size) delayMs = (events[i + 1][2] - e[5]).coerceIn(0, 86_400_000).toInt()
+    }
+}
+
 object Validation {
     private val INVALID = "\\/:*?\"<>|".toSet()
 

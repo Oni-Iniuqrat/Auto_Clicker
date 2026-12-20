@@ -10,6 +10,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from . import PRODUCT, __version__
+from .app import MacroRecorder, macro_to_points
 from .storage import file_slug
 from .validation import (BUTTON_NAMES, HOTKEY_NAMES, INTERVAL_PRESETS, LOG_LEVELS, format_duration, format_interval,
                          parse_interval_ms, preset_name)
@@ -249,7 +250,7 @@ class MainWindow:
         top = ttk.Frame(f)
         top.pack(fill="both", expand=True)
         cols = ("order", "name", "x", "y", "enabled", "delay", "action")
-        self.tree = ttk.Treeview(top, columns=cols, show="headings", selectmode="browse", height=8)
+        self.tree = ttk.Treeview(top, columns=cols, show="headings", selectmode="extended", height=8)
         for c, t, w in zip(cols, ("#", "Nombre", "X", "Y", "Activo", "Retardo", "Acción"), (40, 200, 70, 70, 60, 90, 170)):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor="w" if c == "name" else "center", stretch=(c == "name"))
@@ -257,7 +258,19 @@ class MainWindow:
         self.tree.bind("<<TreeviewSelect>>", lambda _e: (self.show_point_editor(), self.draw_map()))
         ed = ttk.Frame(top, style="Card.TFrame", padding=10, width=250)
         ed.pack(side="left", fill="y")
-        ttk.Label(ed, text="Punto seleccionado", style="CardSection.TLabel").pack(anchor="w", pady=(0, 6))
+        ttk.Label(ed, text="Punto seleccionado", style="CardSection.TLabel").pack(anchor="w", pady=(0, 4))
+        # Comandos del punto como iconos; al pasar el ratón se muestra su nombre abajo del editor
+        bar = ttk.Frame(ed, style="Card.TFrame")
+        bar.pack(anchor="w", pady=(0, 6))
+        self.point_buttons = []
+        for icon, tip, fn in (("✔", "Guardar cambios del punto", self.apply_point), ("❐", "Duplicar", self.dup_point),
+                              ("◐", "Activar / desactivar", self.toggle_point), ("▲", "Subir en el orden", lambda: self.move_point(-1)),
+                              ("▼", "Bajar en el orden", lambda: self.move_point(1)), ("◎", "Probar posición (sin clic)", self.test_point)):
+            b = ttk.Button(bar, text=icon, width=3, command=lambda fn=fn: self.guard(fn))
+            b.pack(side="left", padx=(0, 3))
+            b.bind("<Enter>", lambda _e, t=tip: self.pt_info.config(text=t))
+            self.point_buttons.append(b)
+        self.apply_pt_btn = self.point_buttons[0]
         for label, key in (("Nombre", "pt_name"), ("X", "pt_x"), ("Y", "pt_y"), ("Retardo propio (ms, vacío = perfil)", "pt_delay")):
             ttk.Label(ed, text=label, style="CardMuted.TLabel").pack(anchor="w")
             ttk.Entry(ed, textvariable=self.var(key), width=26).pack(fill="x", pady=(0, 4))
@@ -268,26 +281,30 @@ class MainWindow:
             ttk.Label(ed, text=label, style="CardMuted.TLabel").pack(anchor="w")
             ttk.Entry(ed, textvariable=self.var(key), width=26).pack(fill="x", pady=(0, 4))
         ttk.Checkbutton(ed, text="Activo", variable=self.var("pt_enabled", tk.BooleanVar, True)).pack(anchor="w")
-        self.apply_pt_btn = ttk.Button(ed, text="Guardar cambios", command=lambda: self.guard(self.apply_point))
-        self.apply_pt_btn.pack(fill="x", pady=6)
         self.pt_info = ttk.Label(ed, text="", style="CardMuted.TLabel", wraplength=230)
         self.pt_info.pack(anchor="w")
 
         acts = ttk.Frame(f)
         acts.pack(fill="x", pady=8)
-        self.point_buttons = []
-        for text, fn in (("Capturar (clic o F9)", lambda: self.start_capture("click")),
-                         ("Usar posición actual (en 3 s)", lambda: self.start_capture("delay")),
-                         ("Agregar manual", self.add_manual), ("Duplicar", self.dup_point),
-                         ("Activar/Desactivar", self.toggle_point), ("▲ Subir", lambda: self.move_point(-1)),
-                         ("▼ Bajar", lambda: self.move_point(1)), ("Probar posición (sin clic)", self.test_point),
-                         ("Eliminar", self.delete_point)):
-            b = ttk.Button(acts, text=text, command=lambda fn=fn: self.guard(fn))
-            n = len(self.point_buttons)
-            b.grid(row=n // 4, column=n % 4, sticky="ew", padx=(0, 6), pady=(0, 6))
-            self.point_buttons.append(b)
-        for col in range(4):
-            acts.columnconfigure(col, weight=1, uniform="pts")
+        def drop(text, items):
+            mb = ttk.Menubutton(acts, text=text + " ▾")
+            m = tk.Menu(mb, tearoff=0)
+            for label, fn in items:
+                m.add_command(label=label, command=lambda fn=fn: self.guard(fn))
+            mb["menu"] = m
+            return mb
+        for n, w in enumerate((
+                drop("Capturar", (("Capturar clic (clic o F9)", lambda: self.start_capture("click")),
+                                  ("Capturar arrastre (inicio y fin)", lambda: self.start_capture("swipe")),
+                                  ("Capturar macro (secuencia con tiempos; ESC termina)", lambda: self.start_capture("macro")))),
+                ttk.Button(acts, text="Usar posición actual (en 3 s)", command=lambda: self.guard(lambda: self.start_capture("delay"))),
+                drop("Agregar manual", (("Clic: X,Y", lambda: self.add_manual(False)), ("Arrastre: X1,Y1,X2,Y2", lambda: self.add_manual(True)))),
+                drop("Eliminar", (("Eliminar punto actual", lambda: self.delete_points("current")),
+                                  ("Eliminar puntos seleccionados", lambda: self.delete_points("selected")),
+                                  ("Eliminar todos los puntos", lambda: self.delete_points("all")))))):
+            w.grid(row=0, column=n, sticky="ew", padx=(0, 6), pady=(0, 6))
+            acts.columnconfigure(n, weight=1, uniform="pts")
+            self.point_buttons.append(w)
 
         mf = ttk.Frame(f, style="Card.TFrame", padding=6)
         mf.pack(fill="both", expand=False)
@@ -765,12 +782,25 @@ class MainWindow:
         self.app.edit_point(p.id, name=v["pt_name"].get(), x=x, y=y, enabled=bool(v["pt_enabled"].get()), delay_ms=delay, **kw)
         self.refresh_points(p.id)
 
-    def add_manual(self):
+    def add_manual(self, swipe=False):
+        import re
         l, t, r, b = self.app.backend.virtual_bounds()
-        txt = simpledialog.askstring("Agregar punto manual", "Coordenadas X,Y (escritorio virtual X %d..%d, Y %d..%d). Ejemplo: 300,200" % (l, r, t, b), parent=self.root)
+        rng = "escritorio virtual X %d..%d, Y %d..%d" % (l, r, t, b)
+        if swipe:
+            txt = simpledialog.askstring("Agregar arrastre manual", "Arrastre X1,Y1,X2,Y2 (%s). Ejemplo: 100,500,900,500" % rng, parent=self.root)
+            if not txt:
+                return
+            n = [int(v) for v in re.findall(r"-?\d+", txt)]
+            if len(n) != 4:
+                raise ValueError("Formato esperado: X1,Y1,X2,Y2 (cuatro números enteros).")
+            pt = self.app.add_point(n[0], n[1])
+            self.app.edit_point(pt.id, action="Swipe", end_x=n[2], end_y=n[3], swipe_ms=300)
+            self.refresh_points(pt.id)
+            self.refresh_profiles()
+            return
+        txt = simpledialog.askstring("Agregar punto manual", "Coordenadas X,Y (%s). Ejemplo: 300,200" % rng, parent=self.root)
         if not txt:
             return
-        import re
         m = re.match(r"^\s*(-?\d+)\s*[,;\s]\s*(-?\d+)\s*$", txt)
         if not m:
             raise ValueError("Formato esperado: X,Y (números enteros).")
@@ -797,10 +827,22 @@ class MainWindow:
         ok = self.app.test_point(p.x, p.y)
         self.pt_info.config(text="Cursor movido a (%d,%d) sin clic. Verificado: %s" % (p.x, p.y, ok))
 
-    def delete_point(self):
-        p = self.need_point()
-        if messagebox.askyesno("Confirmar", "¿Eliminar el punto '%s'?" % p.name, parent=self.root):
-            self.app.remove_point(p.id)
+    def delete_points(self, which):
+        """which: current (punto del editor), selected (todos los seleccionados en la lista) o all."""
+        if which == "current":
+            ids = [self.need_point().id]
+        elif which == "selected":
+            ids = list(self.tree.selection())
+            if not ids:
+                raise ValueError("Seleccione uno o más puntos (Ctrl o Mayús + clic).")
+        else:
+            ids = [p.id for p in self.app.profile.points]
+            if not ids:
+                return
+        names = ", ".join(p.name for p in self.app.profile.points if p.id in ids)
+        msg = "¿Eliminar TODOS los puntos (%d) del perfil?" % len(ids) if which == "all" else "¿Eliminar %d punto(s): %s?" % (len(ids), names)
+        if messagebox.askyesno("Confirmar", msg, parent=self.root):
+            self.app.remove_points(ids)
             self.refresh_points()
             self.refresh_profiles()
 
@@ -808,7 +850,12 @@ class MainWindow:
         if not self.app.backend.can_read_position:
             raise RuntimeError("Este backend no puede leer la posición del cursor (Wayland). Use 'Agregar manual'.")
         self.capture = {"kind": kind, "stage": "release", "t0": time.monotonic(), "pos": None}
-        if kind == "click":
+        if kind in ("swipe", "macro"):
+            self.capture["rec"] = MacroRecorder(self.app.backend, max_actions=2 if kind == "swipe" else 0)
+            self.app.store.log("Info", "Captura de macro: haga clics y arrastres; F9 = posición sin clic; ESC termina." if kind == "macro"
+                               else "Captura de arrastre: arrastre del inicio al fin, o clic/F9 en el inicio y en el fin. ESC cancela.")
+            self.root.iconify()
+        elif kind == "click":
             self.root.iconify()
         else:
             self.status_lbl.config(text="Coloque el cursor: se tomará la posición en 3 segundos...")
@@ -817,6 +864,9 @@ class MainWindow:
     def step_capture(self):
         cap = self.capture
         if cap is None:
+            return
+        if "rec" in cap:
+            self.step_recorder(cap)
             return
         b = self.app.backend
         el = time.monotonic() - cap["t0"]
@@ -851,6 +901,35 @@ class MainWindow:
             finish(cap["pos"])
             return
         self.root.after(20, self.step_capture)
+
+    def step_recorder(self, cap):
+        """Arrastre (1 arrastre o 2 pulsaciones) y macro (secuencia hasta ESC) con MacroRecorder."""
+        rec = cap["rec"]
+        done = rec.step()
+        ev = rec.events
+        if cap["kind"] == "swipe" and ev and (abs(ev[0][3] - ev[0][0]) > 10 or abs(ev[0][4] - ev[0][1]) > 10):
+            ev, done = ev[:1], True                                            # arrastre real
+        if not done:
+            self.root.after(15, self.step_recorder, cap)
+            return
+        self.capture = None
+        self.root.deiconify()
+        self.root.lift()
+        if cap["kind"] == "swipe":
+            if len(ev) == 2:                                                   # dos pulsaciones: inicio y fin
+                ev = [(ev[0][0], ev[0][1], 0.0, ev[1][0], ev[1][1], 0.3)]
+            if len(ev) != 1 or (abs(ev[0][3] - ev[0][0]) <= 10 and abs(ev[0][4] - ev[0][1]) <= 10):
+                self.app.store.log("Info", "Captura de arrastre cancelada.")
+                return
+        pts = macro_to_points(ev)
+        if not pts:
+            self.app.store.log("Info", "Captura sin acciones.")
+            return
+        if cap["kind"] == "swipe":
+            pts[0].delay_ms = -1
+        self.guard(self.app.add_points, pts)
+        self.refresh_points(pts[-1].id)
+        self.refresh_profiles()
 
     # ------------------------------------------------------------------ mapa
     def draw_map(self):

@@ -40,12 +40,21 @@ descarta los clics sin mostrar error.
      posición **sin** hacer clic sobre la aplicación de abajo). ESC cancela.
    - **Capturar ▾** → *Capturar arrastre*: arrastre con el ratón del inicio al fin, o pulse clic/F9 en el inicio y después
      en el fin. Se guarda como arrastre de 300 ms (editable).
+   - **Capturar ▾** → *Capturar macro*: graba en secuencia sus clics y arrastres con el tiempo entre ellos (F9 = posición
+     sin clic). **ESC** termina y guarda. Cada acción se convierte en un punto (clic o arrastre con su duración) y la pausa
+     hasta la siguiente queda como su *retardo propio*; el último usa el intervalo del perfil, así que el ciclo se repite.
+     Solo se graba el botón izquierdo; el botón del perfil decide con cuál se reproduce.
    - *Usar posición actual (en 3 s)*: coloque el cursor y espere.
    - **Agregar manual ▾** → *Clic* `X,Y` o *Arrastre* `X1,Y1,X2,Y2` (se admiten negativos: monitores a la izquierda o arriba).
+   - **Eliminar ▾**: *punto actual*, *puntos seleccionados* (marque varios con Ctrl o Mayús + clic) o *todos los
+     puntos*, siempre con confirmación. En la CLI: *Puntos → Eliminar* (uno, varios por número o todos).
    - En **Punto seleccionado** edite nombre, coordenadas, acción (*Clic* o *Arrastre* con Fin X, Fin Y y Duración), retardo
-     propio y estado. Los iconos de arriba son: **Guardar**, Duplicar, Activar/desactivar, Subir, Bajar, Probar posición y
-     Eliminar (pase el ratón por encima para ver su nombre). El panel se desplaza si no cabe.
-   - *Probar posición* (icono de diana) mueve el cursor sin hacer clic. El **mapa** muestra los monitores y los puntos (verde = activo,
+     propio y estado. Los iconos de arriba son: **Guardar**, Duplicar, Activar/desactivar, Subir, Bajar y Probar posición
+     (pase el ratón por encima para ver su nombre). El panel se desplaza si no cabe.
+   - *Probar posición* (icono de diana) mueve el cursor sin hacer clic.
+   - **Desfase en arrastres repetidos**: cada arrastre pulsa en una coordenada fija de la pantalla. Si lo que se arrastra
+     (una ventana, un icono) no queda exactamente donde empieza el siguiente arrastre, lo toma por otro sitio y la
+     diferencia se acumula en cada ciclo. Haga coincidir el fin de un arrastre con el inicio del siguiente. El **mapa** muestra los monitores y los puntos (verde = activo,
      gris = inactivo, azul = seleccionado; el punto naranja es el cursor).
 3. **Ejecución**: intervalo (predefinido o personalizado en s/ms, con coma o punto), inicio inmediato o con espera,
    botón, doble clic, límites (ciclos, clics, duración) y modo de precisión. Los cambios se guardan solos.

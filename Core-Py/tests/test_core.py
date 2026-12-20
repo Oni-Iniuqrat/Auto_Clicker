@@ -309,6 +309,48 @@ class TestSwipe(unittest.TestCase):
         self.assertTrue(any("fin del arrastre" in x for x in errs))
 
 
+class TestMacro(unittest.TestCase):
+    def test_macro_to_points(self):
+        from autoclicker.app import macro_to_points
+        ev = [(10, 20, 1.0, 10, 20, 1.05),          # clic
+              (100, 100, 1.55, 400, 120, 1.80),     # arrastre de 250 ms, 500 ms después
+              (50, 60, 2.80, 52, 61, 2.82)]          # clic (movimiento < 10 px), 1 s después
+        pts = macro_to_points(ev)
+        self.assertEqual([p.action for p in pts], ["Click", "Swipe", "Click"])
+        self.assertEqual((pts[1].end_x, pts[1].end_y, pts[1].swipe_ms), (400, 120, 250))
+        self.assertEqual([p.delay_ms for p in pts], [500, 1000, -1])
+
+    def test_recorder_with_dummy_backend(self):
+        from autoclicker.app import MacroRecorder
+        b = DummyBackend()
+        r = MacroRecorder(b)
+        time.sleep(0.35); r.step()                              # se arma (nada pulsado)
+        b.move(10, 10); b.press("Left"); r.step(); b.release("Left"); r.step()
+        b.move(100, 100); b.press("Left"); r.step(); b.move(300, 100); time.sleep(0.06); b.release("Left"); r.step()
+        b.move(5, 5); b.keys_down.add("F9"); r.step(); b.keys_down.discard("F9"); r.step()
+        b.keys_down.add("Escape")
+        self.assertTrue(r.step())
+        self.assertEqual(len(r.events), 3)
+        self.assertEqual(r.events[1][0:2] + r.events[1][3:5], (100, 100, 300, 100))
+        self.assertEqual(r.events[2][0:2], (5, 5))
+
+    def test_remove_points_and_add_points(self):
+        from autoclicker.app import App, macro_to_points
+        tmp = tempfile.mkdtemp(prefix="acv3m-")
+        try:
+            app = App(data_dir=tmp, backend_name="dummy", skip_integrity=True)
+            for i in range(5):
+                app.add_point(10 * i + 1, 10)
+            ids = [p.id for p in app.profile.points]
+            self.assertEqual(app.remove_points(ids[1:3]), 2)
+            self.assertEqual([p.order for p in app.profile.points], [1, 2, 3])
+            app.add_points(macro_to_points([(1, 1, 0.0, 1, 1, 0.01)]))
+            self.assertEqual(len(app.profile.points), 4)
+            self.assertEqual(app.remove_points([p.id for p in app.profile.points]), 4)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 class TestCli(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="acv3cli-")

@@ -17,7 +17,7 @@
   </Grid.ColumnDefinitions>
 
   <!-- Lista de puntos -->
-  <DataGrid x:Name="PointsGrid" Grid.Row="0" Grid.Column="0" Margin="0,0,10,0">
+  <DataGrid x:Name="PointsGrid" Grid.Row="0" Grid.Column="0" Margin="0,0,10,0" SelectionMode="Extended">
     <DataGrid.Columns>
       <DataGridTextColumn Header="#" Binding="{Binding Order}" Width="40"/>
       <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*"/>
@@ -42,7 +42,6 @@
         <Button x:Name="MoveUpButton" Content="&#xE74A;" ToolTip="Subir en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
         <Button x:Name="MoveDownButton" Content="&#xE74B;" ToolTip="Bajar en el orden" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
         <Button x:Name="TestPointButton" Content="&#xE81D;" ToolTip="Probar posición (mueve el cursor, sin clic)" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
-        <Button x:Name="DeletePointButton" Content="&#xE74D;" ToolTip="Eliminar" Padding="0" Width="30" Height="30" Margin="0,0,4,4" FontFamily="Segoe MDL2 Assets" FontSize="14"/>
       </WrapPanel>
       <TextBlock Text="Nombre" Style="{DynamicResource Muted}"/>
       <TextBox x:Name="PointNameBox"/>
@@ -90,6 +89,7 @@
     <Button x:Name="CaptureButton" Content="Capturar ▾" ToolTip="Clic o arrastre. Minimiza la ventana; haga clic o pulse F9 (F9 no genera clic). ESC cancela."/>
     <Button x:Name="AddCurrentButton" Content="Usar posición actual (en 3 s)"/>
     <Button x:Name="AddManualButton" Content="Agregar manual ▾" ToolTip="Escribir las coordenadas de un clic o de un arrastre."/>
+    <Button x:Name="DeletePointButton" Content="Eliminar ▾" ToolTip="Punto actual, puntos seleccionados (Ctrl o Mayús + clic) o todos."/>
   </WrapPanel>
 
   <!-- Mapa del escritorio virtual -->

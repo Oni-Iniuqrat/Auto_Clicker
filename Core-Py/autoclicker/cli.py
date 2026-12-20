@@ -7,6 +7,7 @@
 import argparse
 import os
 import select
+import re
 import sys
 import time
 
@@ -249,8 +250,8 @@ def menu_points(app):
         print()
         opts = ["Capturar posición haciendo clic (o F9)", "Guardar posición actual del cursor",
                 "Introducir coordenadas manualmente", "Editar coordenadas / retardo", "Renombrar",
-                "Activar / desactivar", "Duplicar", "Subir en el orden", "Bajar en el orden", "Eliminar",
-                "Probar posición (mueve el cursor, sin clic)"]
+                "Activar / desactivar", "Duplicar", "Subir en el orden", "Bajar en el orden", "Eliminar (uno, varios o todos)",
+                "Probar posición (mueve el cursor, sin clic)", "Capturar macro (clics y arrastres con sus tiempos)"]
         for i, o in enumerate(opts, 1):
             print("  [%d] %s" % (i, o))
         print("  [0] Regresar")
@@ -276,7 +277,31 @@ def menu_points(app):
                 x = read_int("  Coordenada X", l, r)
                 y = read_int("  Coordenada Y", t, b)
                 app.add_point(x, y, read_text("  Nombre del punto", app.profile.next_point_name(), True))
-            elif c in (4, 5, 6, 7, 8, 9, 10, 11):
+            elif c == 12:
+                print("\n  Haz clics y arrastres en secuencia; F9 = posición sin clic. ESC termina y guarda.")
+                pts = app.wait_macro()
+                if pts:
+                    app.add_points(pts)
+                    for q in pts:
+                        print("  %s (%d,%d) %s · retardo %s" % (q.name, q.x, q.y, q.action_text(), "perfil" if q.delay_ms < 0 else "%d ms" % q.delay_ms))
+                else:
+                    print("  Macro sin acciones.")
+                _enter()
+            elif c == 10:
+                print("  1 = Un punto   2 = Varios (números separados por comas)   3 = Todos")
+                k = read_int("  Opción", 1, 3, 1)
+                if k == 1:
+                    pt = _pick_point(app)
+                    if pt is not None and confirm("Eliminar el punto '%s'." % pt.name):
+                        app.remove_point(pt.id)
+                elif k == 2:
+                    nums = {int(v) for v in re.findall(r"\d+", read_text("  Números de los puntos (ej.: 1,3,5)", ""))}
+                    ids = [q.id for q in app.profile.points if q.order in nums]
+                    if ids and confirm("Eliminar %d punto(s)." % len(ids)):
+                        app.remove_points(ids)
+                elif app.profile.points and confirm("Eliminar TODOS los puntos (%d) del perfil." % len(app.profile.points)):
+                    app.remove_points([q.id for q in app.profile.points])
+            elif c in (4, 5, 6, 7, 8, 9, 11):
                 pt = _pick_point(app)
                 if pt is None:
                     continue
@@ -302,8 +327,6 @@ def menu_points(app):
                     app.move_point(pt.id, -1)
                 elif c == 9:
                     app.move_point(pt.id, 1)
-                elif c == 10 and confirm("Eliminar el punto '%s'." % pt.name):
-                    app.remove_point(pt.id)
                 elif c == 11:
                     ok = app.test_point(pt.x, pt.y)
                     print("  Cursor en (%d,%d). Verificado: %s. No se generó ningún clic." % (pt.x, pt.y, ok))

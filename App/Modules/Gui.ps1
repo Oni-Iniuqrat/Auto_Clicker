@@ -363,6 +363,22 @@ function Add-AcPointFromUi {
     Update-AcProfileCombo
 }
 
+function Remove-AcPointsFromUi {
+    <# Current: punto del editor; Selected: todos los seleccionados en la lista; All: todos los del perfil. #>
+    param([ValidateSet('Current', 'Selected', 'All')][string]$Which)
+    $p = Get-AcCurrentProfile
+    switch ($Which) {
+        'Current' { $pt = Get-AcSelectedPoint; if ($null -eq $pt) { throw 'Seleccione un punto.' }; $sel = @($pt) }
+        'Selected' { $sel = @($script:ui.PointsGrid.SelectedItems); if ($sel.Count -eq 0) { throw 'Seleccione uno o más puntos (Ctrl o Mayús + clic).' } }
+        'All' { $sel = @($p.Points); if ($sel.Count -eq 0) { return } }
+    }
+    $msg = if ($Which -eq 'All') { "¿Eliminar TODOS los puntos ($($sel.Count)) del perfil?" } else { "¿Eliminar $($sel.Count) punto(s): " + (($sel | ForEach-Object { $_.Name }) -join ', ') + '?' }
+    if (Show-AcConfirm $msg) {
+        [void](Remove-AcPoints -ProfileObject $p -Ids @($sel | ForEach-Object { $_.Id }))
+        Save-AcCurrentProfile; Update-AcPointsGrid; Update-AcProfileCombo
+    }
+}
+
 function Add-AcManualPoint {
     <# Pide coordenadas: X,Y para un clic; X1,Y1,X2,Y2 para un arrastre. #>
     param([switch]$Swipe)
@@ -388,11 +404,13 @@ function Start-AcCapture {
     Captura asincrona: minimiza, espera clic izquierdo o F9, ESC cancela.
     Swipe: arrastre real (pulsar en el inicio, soltar en el fin) o dos pulsaciones (inicio y fin; F9 no hace clic).
     #>
-    param([ValidateSet('Click', 'Swipe', 'Delay')][string]$Kind = 'Click')
+    param([ValidateSet('Click', 'Swipe', 'Macro', 'Delay')][string]$Kind = 'Click')
     $script:AcCapture = @{ Kind = $Kind; Stage = 'Release'; Started = [DateTime]::UtcNow; Pos = $null; Start = $null }
+    if ($Kind -eq 'Macro') { $script:AcCapture.Rec = New-AcMacroRecorder }
     if ($Kind -ne 'Delay') {
         $script:AcWindow.WindowState = 'Minimized'
-        $msg = if ($Kind -eq 'Swipe') { 'Captura de arrastre: arrastre del inicio al fin, o pulse clic/F9 en el inicio y luego en el fin. ESC cancela.' } else { 'Captura: haga clic en la posición o pulse F9. ESC cancela.' }
+        $msg = if ($Kind -eq 'Macro') { 'Captura de macro: haga clics y arrastres en secuencia (F9 = posición sin clic). ESC termina y guarda.' }
+        elseif ($Kind -eq 'Swipe') { 'Captura de arrastre: arrastre del inicio al fin, o pulse clic/F9 en el inicio y luego en el fin. ESC cancela.' } else { 'Captura: haga clic en la posición o pulse F9. ESC cancela.' }
         Write-AcLog -Level Info -Message $msg
     }
     else {
@@ -420,6 +438,22 @@ function Step-AcCapture {
             else { [void][System.Windows.MessageBox]::Show('La posición está fuera de los monitores.', 'Captura') }
         }
         else { Write-AcLog -Level Info -Message 'Captura cancelada.' }
+    }
+    if ($cap.Kind -eq 'Macro') {
+        if (Step-AcMacroRecorder $cap.Rec) {
+            $script:AcCaptureTimer.Stop(); $script:AcCapture = $null
+            $script:AcWindow.WindowState = 'Normal'; [void]$script:AcWindow.Activate()
+            Invoke-AcUi {
+                $pts = ConvertFrom-AcMacroEvents -Events $cap.Rec.Events.ToArray()
+                if ($pts.Count -eq 0) { Write-AcLog -Level Info -Message 'Macro sin acciones.'; return }
+                $p = Get-AcCurrentProfile
+                foreach ($q in $pts) { $q.Name = Get-AcNextPointName $p.Points; Add-AcPoint $p $q }
+                Save-AcCurrentProfile
+                Update-AcPointsGrid -SelectId $pts[-1].Id; Update-AcProfileCombo
+                Write-AcLog -Level Info -Message ('Macro guardada: {0} acciones.' -f $pts.Count)
+            }
+        }
+        return
     }
     if ($cap.Kind -eq 'Delay') {
         if ($elapsed -ge 3) { & $finish (Get-AcCursorPosition) $null }
@@ -707,7 +741,12 @@ function Register-AcGuiEvents {
     }
     & $newMenu $ui.CaptureButton @(
         , @('Capturar clic (clic o F9)', { Invoke-AcUi { Start-AcCapture -Kind Click } })
-        , @('Capturar arrastre (inicio y fin)', { Invoke-AcUi { Start-AcCapture -Kind Swipe } }))
+        , @('Capturar arrastre (inicio y fin)', { Invoke-AcUi { Start-AcCapture -Kind Swipe } })
+        , @('Capturar macro (secuencia con tiempos; ESC termina)', { Invoke-AcUi { Start-AcCapture -Kind Macro } }))
+    & $newMenu $ui.DeletePointButton @(
+        , @('Eliminar punto actual', { Invoke-AcUi { Remove-AcPointsFromUi -Which Current } })
+        , @('Eliminar puntos seleccionados', { Invoke-AcUi { Remove-AcPointsFromUi -Which Selected } })
+        , @('Eliminar todos los puntos', { Invoke-AcUi { Remove-AcPointsFromUi -Which All } }))
     & $newMenu $ui.AddManualButton @(
         , @('Clic: X,Y', { Invoke-AcUi { Add-AcManualPoint -Swipe:$false } })
         , @('Arrastre: X1,Y1 → X2,Y2', { Invoke-AcUi { Add-AcManualPoint -Swipe:$true } }))
@@ -757,12 +796,6 @@ function Register-AcGuiEvents {
                 $pt = Get-AcSelectedPoint; if ($null -eq $pt) { throw 'Seleccione un punto.' }
                 $ok = Set-AcCursorPosition -X $pt.X -Y $pt.Y
                 $script:ui.PointMonitorText.Text = "Cursor movido a ($($pt.X),$($pt.Y)) sin clic. Verificado: $ok"
-            }
-        })
-    $ui.DeletePointButton.Add_Click({
-            Invoke-AcUi {
-                $pt = Get-AcSelectedPoint; if ($null -eq $pt) { throw 'Seleccione un punto.' }
-                if (Show-AcConfirm "¿Eliminar el punto '$($pt.Name)'?") { [void](Remove-AcPoint (Get-AcCurrentProfile) $pt.Id); Save-AcCurrentProfile; Update-AcPointsGrid; Update-AcProfileCombo }
             }
         })
     $ui.MapCanvas.Add_SizeChanged({ Update-AcMap })

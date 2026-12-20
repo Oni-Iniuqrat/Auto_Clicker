@@ -11,6 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import io.github.oniiniuqrat.autoclicker.core.EngineState
@@ -269,6 +270,53 @@ class FloatingPanel(private val svc: ClickService) {
         }
         wm.addView(layer, lp)
         svc.main.postDelayed(close, 30_000)
+    }
+
+    /**
+     * Captura de macro: graba toques y deslizamientos en secuencia con sus tiempos sobre una capa que cubre la
+     * pantalla (los gestos no llegan a la app de abajo). "✓ Terminar" guarda; sin actividad 10 min se cierra.
+     * Cada acción es (x1, y1, t1, x2, y2, t2) con t en ms.
+     */
+    fun captureMacro(onDone: (List<LongArray>) -> Unit) {
+        val events = ArrayList<LongArray>()
+        val layer = FrameLayout(svc).apply { setBackgroundColor(Color.parseColor("#334C8DFF")) }
+        val hint = TextView(svc).apply {
+            setTextColor(Color.WHITE); textSize = 15f; gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#CC16181D")); setPadding(24, 16, 24, 16)
+            text = "Grabando macro: toque y deslice en orden.\nAcciones: 0"
+        }
+        val finish = TextView(svc).apply {
+            text = "✓  Terminar y guardar"; setTextColor(Color.WHITE); textSize = 16f; gravity = Gravity.CENTER
+            background = GradientDrawable().apply { cornerRadius = 12 * dp; setColor(Color.parseColor(C_GREEN)) }
+            setPadding(28, 18, 28, 18)
+        }
+        val top = LinearLayout(svc).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; addView(hint); addView(finish) }
+        layer.addView(top, FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (40 * dp).toInt() })
+        val lp = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT,
+        ).apply { gravity = Gravity.TOP or Gravity.START }
+        var done = false
+        val close = Runnable { if (!done) { done = true; runCatching { wm.removeView(layer) }; onDone(events) } }
+        finish.setOnClickListener { close.run() }
+        var d = LongArray(3)
+        layer.setOnTouchListener { _, e ->
+            when (e.action) {
+                MotionEvent.ACTION_DOWN -> d = longArrayOf(e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
+                MotionEvent.ACTION_UP -> {
+                    events += longArrayOf(d[0], d[1], d[2], e.rawX.toLong(), e.rawY.toLong(), e.eventTime)
+                    hint.text = "Grabando macro: toque y deslice en orden.\nAcciones: ${events.size}"
+                    svc.main.removeCallbacks(close); svc.main.postDelayed(close, 600_000)
+                }
+            }
+            true
+        }
+        wm.addView(layer, lp)
+        svc.main.postDelayed(close, 600_000)
     }
 
     /** Muestra brevemente una cruz en (x, y) sin tocar ("probar posición"). */

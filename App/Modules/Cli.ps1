@@ -217,10 +217,11 @@ function Invoke-AcPointsMenu {
         Write-Host '  [7] Duplicar'
         Write-Host '  [8] Subir en el orden'
         Write-Host '  [9] Bajar en el orden'
-        Write-Host '  [10] Eliminar'
+        Write-Host '  [10] Eliminar (uno, varios o todos)'
         Write-Host '  [11] Probar posicion (mueve el cursor, sin clic)'
+        Write-Host '  [12] Capturar macro (clics y arrastres con sus tiempos)'
         Write-Host '  [0] Regresar'
-        $c = Read-AcChoice -Max 11
+        $c = Read-AcChoice -Max 12
         $p = Get-AcCurrentProfile
         try {
             switch ($c) {
@@ -287,8 +288,32 @@ function Invoke-AcPointsMenu {
                 8 { $pt = Select-AcPointInteractive; if ($null -ne $pt) { [void](Move-AcPoint $p $pt.Id -1); Save-AcCurrentProfile } }
                 9 { $pt = Select-AcPointInteractive; if ($null -ne $pt) { [void](Move-AcPoint $p $pt.Id 1); Save-AcCurrentProfile } }
                 10 {
-                    $pt = Select-AcPointInteractive
-                    if ($null -ne $pt -and (Confirm-AcAction "Eliminar el punto '$($pt.Name)'.")) { [void](Remove-AcPoint $p $pt.Id); Save-AcCurrentProfile }
+                    Write-Host '  1 = Un punto   2 = Varios (numeros separados por comas)   3 = Todos'
+                    $k = Read-AcInt -Prompt '  Opcion' -Min 1 -Max 3 -Default 1
+                    if ([int]$k -eq 1) {
+                        $pt = Select-AcPointInteractive
+                        if ($null -ne $pt -and (Confirm-AcAction "Eliminar el punto '$($pt.Name)'.")) { [void](Remove-AcPoint $p $pt.Id); Save-AcCurrentProfile }
+                    }
+                    elseif ([int]$k -eq 2) {
+                        $nums = @([regex]::Matches((Read-AcText -Prompt '  Numeros de los puntos (ej.: 1,3,5)'), '\d+') | ForEach-Object { [int]$_.Value })
+                        $ids = @($p.Points | Where-Object { $nums -contains $_.Order } | ForEach-Object { $_.Id })
+                        if ($ids.Count -gt 0 -and (Confirm-AcAction "Eliminar $($ids.Count) punto(s).")) { [void](Remove-AcPoints -ProfileObject $p -Ids $ids); Save-AcCurrentProfile }
+                    }
+                    elseif ($p.Points.Count -gt 0 -and (Confirm-AcAction "Eliminar TODOS los puntos ($($p.Points.Count)) del perfil.")) {
+                        [void](Remove-AcPoints -ProfileObject $p -Ids @($p.Points | ForEach-Object { $_.Id })); Save-AcCurrentProfile
+                    }
+                }
+                12 {
+                    Write-Host ''
+                    Write-Host '  Haz clics y arrastres en secuencia; F9 = posicion sin clic. ESC termina y guarda.' -ForegroundColor Cyan
+                    $pts = Wait-AcMacroCapture
+                    if ($pts.Count -eq 0) { Write-Host '  Macro sin acciones.' -ForegroundColor Yellow }
+                    foreach ($q in $pts) {
+                        $q.Name = Get-AcNextPointName $p.Points; Add-AcPoint $p $q
+                        Write-Host ('  {0} ({1},{2}) {3} | retardo {4}' -f $q.Name, $q.X, $q.Y, $q.ActionText, $q.DelayText)
+                    }
+                    if ($pts.Count -gt 0) { Save-AcCurrentProfile }
+                    Wait-AcEnter
                 }
                 11 {
                     $pt = Select-AcPointInteractive

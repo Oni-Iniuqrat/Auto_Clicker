@@ -138,4 +138,13 @@ class EngineTest {
         val old = JSONObject("""{"Name":"Viejo","IntervalMs":1000,"Points":[{"Name":"A","X":1,"Y":1}]}""")
         assertFalse(Profile.fromJson(old).points[0].isSwipe)
     }
+
+    @Test fun macroToPointsConvertsTapsSwipesAndDelays() {
+        val ev = listOf(longArrayOf(10, 20, 1000, 10, 20, 1050), longArrayOf(100, 900, 1550, 100, 300, 1800),
+            longArrayOf(50, 60, 2800, 55, 62, 2820))
+        val pts = macroToPoints(ev) { "M$it" }
+        assertEquals(listOf("Click", "Swipe", "Click"), pts.map { it.action })
+        assertEquals(250, pts[1].swipeMs); assertEquals(300, pts[1].endY)
+        assertEquals(listOf(500, 1000, -1), pts.map { it.delayMs })
+    }
 }

@@ -102,6 +102,30 @@ class App:
         self.save_profile()
         return pt
 
+    def add_points(self, points) -> list:
+        """Agrega varios puntos ya construidos (por ejemplo, de una macro) con nombres nuevos."""
+        prof = self.profile
+        if len(prof.points) + len(points) > 500:
+            raise ValueError("Máximo de 500 puntos por perfil.")
+        for pt in points:
+            pt.name = prof.next_point_name()
+            prof.points.append(pt)
+            prof.renumber()
+        self.store.save_profile(prof)
+        self.store.log("Info", "%d puntos agregados al perfil %s" % (len(points), prof.name))
+        return points
+
+    def remove_points(self, ids) -> int:
+        """Elimina varios puntos (lista de Id). Devuelve cuántos se eliminaron."""
+        ids = set(ids)
+        before = len(self.profile.points)
+        self.profile.points = [p for p in self.profile.points if p.id not in ids]
+        self.profile.renumber()
+        self.save_profile()
+        n = before - len(self.profile.points)
+        self.store.log("Info", "%d puntos eliminados." % n)
+        return n
+
     def remove_point(self, pid: str) -> bool:
         i = self.profile.find(pid)
         if i < 0:
@@ -167,6 +191,13 @@ class App:
             time.sleep(0.015)
         return None
 
+    def wait_macro(self, timeout: float = 600.0) -> list:
+        """Grabación bloqueante de una macro (CLI). Devuelve los puntos (sin guardar)."""
+        rec = MacroRecorder(self.backend, timeout=timeout)
+        while not rec.step():
+            time.sleep(0.01)
+        return macro_to_points(rec.events)
+
     # -- ejecución ----------------------------------------------------------
     def make_plan(self, prof: Optional[Profile] = None, **kw) -> EnginePlan:
         return EnginePlan.from_profile(prof or self.profile, self.store.config, **kw)
@@ -221,3 +252,68 @@ class App:
         except Exception:  # noqa: BLE001
             pass
         self.backend.close()
+
+
+def _clamp(v: int, lo: int, hi: int) -> int:
+    return max(lo, min(hi, v))
+
+
+def macro_to_points(events) -> list:
+    """Convierte acciones grabadas (x1, y1, t1, x2, y2, t2; t en segundos) en puntos.
+
+    Un movimiento de más de 10 px entre pulsar y soltar es un arrastre (su duración se conserva, 50-5000 ms);
+    si no, es un clic. El tiempo entre una acción y la siguiente se guarda como retardo propio del punto
+    (el motor espera ese tiempo después de la acción). El último punto usa el intervalo del perfil.
+    """
+    pts = []
+    for i, (x1, y1, t1, x2, y2, t2) in enumerate(events):
+        p = Point(name="Macro %d" % (i + 1), x=int(x1), y=int(y1))
+        if abs(x2 - x1) > 10 or abs(y2 - y1) > 10:
+            p.action, p.end_x, p.end_y = "Swipe", int(x2), int(y2)
+            p.swipe_ms = _clamp(int(round((t2 - t1) * 1000)), 50, 5000)
+        if i + 1 < len(events):
+            p.delay_ms = _clamp(int(round((events[i + 1][2] - t2) * 1000)), 0, 86_400_000)
+        pts.append(p)
+    return pts
+
+
+class MacroRecorder:
+    """Graba acciones del ratón en secuencia: clic izquierdo, arrastre y F9 (posición sin clic),
+    con el tiempo entre ellas. ESC termina. step() se llama cada ~10-20 ms; devuelve True al terminar.
+    max_actions > 0 termina al llegar a ese número de acciones."""
+
+    def __init__(self, backend, max_actions: int = 0, timeout: float = 600.0):
+        if not backend.can_read_position:
+            raise RuntimeError("Este backend no puede leer la posición del cursor (Wayland).")
+        self.b, self.max_actions, self.timeout = backend, max_actions, timeout
+        self.events = []
+        self.t0 = time.monotonic()
+        self.armed = False
+        self.down = None
+        self.f9 = False
+        self.done = False
+
+    def step(self) -> bool:
+        b, now = self.b, time.monotonic()
+        left, f9, esc = b.is_button_down("Left"), b.is_key_down("F9"), b.is_key_down("Escape")
+        if not self.armed:                              # espera a que se suelte todo (el clic que abrió la captura)
+            self.armed = not (left or f9 or esc) and now - self.t0 > 0.3
+            return False
+        if esc or now - self.t0 > self.timeout:
+            self.done = True
+            return True
+        if self.down is None and left:
+            self.down = (b.position(), now)
+        elif self.down is not None and not left:
+            (x1, y1), t1 = self.down
+            x2, y2 = b.position()
+            self.events.append((x1, y1, t1, x2, y2, now))
+            self.down = None
+        if f9 and not self.f9 and self.down is None:
+            x, y = b.position()
+            self.events.append((x, y, now, x, y, now))
+        self.f9 = f9
+        if self.max_actions and len(self.events) >= self.max_actions:
+            self.done = True
+        return self.done
+
