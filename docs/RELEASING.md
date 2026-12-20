@@ -21,9 +21,12 @@ el artefacto debe llamarse `…-Android-definitiva.apk`.
 ## 3. Borrador de versión
 
 **Opción A (sin consola):** *Actions → Publicación → Run workflow*, escriba la versión (p. ej. `3.1.0`) y pulse
-*Run workflow*. Al publicar el borrador, GitHub crea la etiqueta `vX.Y.Z` en ese commit.
+*Run workflow*. El flujo crea la etiqueta `vX.Y.Z` en ese commit antes del borrador.
 
-**Opción B (con git):**
+**Opción B (solicitud por commit):** escriba la versión en `.github/release-request.txt` (p. ej. `3.1.0`) y súbalo a
+`main`. El flujo verifica, construye, **crea la etiqueta** `vX.Y.Z` y deja el borrador.
+
+**Opción C (con git):**
 
 ```bash
 git tag -a vX.Y.Z -m "AutoClicker Secure Portable X.Y.Z"
